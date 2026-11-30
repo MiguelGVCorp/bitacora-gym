@@ -1,9 +1,9 @@
 {
   "type": "bitacora-rutina",
   "version": 1,
-  "name": "Torso / Pierna 4 días · v3",
-  "date": "2026-11-23",
-  "notes": "Semana 5: remo sube a 11 placas, prensa a 150, curl Z a 25 lb, crunch a 9. Torso B y Pierna B repiten metas (no se hicieron la semana pasada).",
+  "name": "5 días al mediodía · v1",
+  "date": "2026-11-30",
+  "notes": "Rutina de 5 días de ~40 minutos. Mismos ejercicios y mismo trabajo semanal que la de 4 días, con hombros y brazos en su propio día. Metas solo para el Torso A de hoy; en el gym nuevo, la primera semana es para encontrar tus pesos.",
   "exercises": {
     "aperturas-maquina": {
       "name": "Aperturas en máquina (pec deck)",
@@ -33,6 +33,17 @@
           ]
         },
         {
+          "sets": 4,
+          "reps": "8-10",
+          "rest": 120,
+          "vars": [
+            "remo-polea",
+            "remo-maquina",
+            "remo-mancuerna",
+            "remo-barra"
+          ]
+        },
+        {
           "sets": 3,
           "reps": "12-15",
           "rest": 60,
@@ -42,60 +53,21 @@
           ]
         },
         {
-          "sets": 4,
-          "reps": "8-10",
-          "rest": 120,
-          "vars": [
-            "remo-barra",
-            "remo-polea",
-            "remo-mancuerna",
-            "remo-maquina"
-          ]
-        },
-        {
           "sets": 3,
           "reps": "10-12",
           "rest": 90,
-          "vars": [
-            "press-militar",
-            "press-militar-maquina"
-          ]
-        },
-        {
-          "sets": 3,
-          "reps": "10-12",
-          "rest": 60,
           "vars": [
             "jalon-abierto",
             "jalon-neutro"
           ]
         },
         {
-          "sets": 3,
+          "sets": 2,
           "reps": "12-15",
           "rest": 60,
           "vars": [
-            "lat-mancuerna",
-            "lat-polea"
-          ]
-        },
-        {
-          "sets": 3,
-          "reps": "12-15",
-          "rest": 60,
-          "vars": [
-            "curl-z",
-            "curl-mancuernas",
-            "curl-polea"
-          ]
-        },
-        {
-          "sets": 3,
-          "reps": "12-15",
-          "rest": 60,
-          "vars": [
-            "triceps-cuerda",
-            "triceps-barra-polea"
+            "lat-polea",
+            "lat-mancuerna"
           ]
         }
       ]
@@ -108,10 +80,10 @@
         {
           "sets": 4,
           "reps": "8-10",
-          "rest": 150,
+          "rest": 120,
           "vars": [
-            "sentadilla",
             "hack",
+            "sentadilla",
             "sentadilla-smith"
           ]
         },
@@ -126,16 +98,7 @@
         {
           "sets": 3,
           "reps": "10-12",
-          "rest": 90,
-          "vars": [
-            "rumano-mancuernas",
-            "rumano-barra"
-          ]
-        },
-        {
-          "sets": 3,
-          "reps": "10-12",
-          "rest": 60,
+          "rest": 75,
           "vars": [
             "curl-fem-acostado",
             "curl-fem-sentado"
@@ -147,17 +110,69 @@
           "rest": 60,
           "vars": [
             "crunch-polea",
-            "crunch-maquina",
-            "pantorrilla-pie"
+            "crunch-maquina"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "HB",
+      "name": "Hombros y brazos",
+      "tag": "Miércoles",
+      "slots": [
+        {
+          "sets": 3,
+          "reps": "8-10",
+          "rest": 120,
+          "vars": [
+            "press-militar-maquina",
+            "press-militar"
           ]
         },
         {
           "sets": 3,
-          "reps": "al fallo",
+          "reps": "12-15",
           "rest": 60,
           "vars": [
-            "piernas-colgado",
-            "crunch-inverso"
+            "lat-polea",
+            "lat-mancuerna"
+          ]
+        },
+        {
+          "sets": 3,
+          "reps": "10-12",
+          "rest": 75,
+          "vars": [
+            "curl-z",
+            "curl-polea",
+            "curl-mancuernas"
+          ]
+        },
+        {
+          "sets": 3,
+          "reps": "10-12",
+          "rest": 75,
+          "vars": [
+            "triceps-barra-polea",
+            "triceps-cuerda"
+          ]
+        },
+        {
+          "sets": 2,
+          "reps": "12-15",
+          "rest": 60,
+          "vars": [
+            "curl-martillo-cuerda",
+            "curl-martillo"
+          ]
+        },
+        {
+          "sets": 2,
+          "reps": "12-15",
+          "rest": 60,
+          "vars": [
+            "press-frances",
+            "triceps-overhead"
           ]
         }
       ]
@@ -172,9 +187,20 @@
           "reps": "8-10",
           "rest": 120,
           "vars": [
-            "press-inclinado",
+            "press-inclinado-maquina",
             "press-inclinado-barra",
-            "press-inclinado-maquina"
+            "press-inclinado"
+          ]
+        },
+        {
+          "sets": 4,
+          "reps": "8-10",
+          "rest": 120,
+          "vars": [
+            "remo-polea",
+            "remo-maquina",
+            "remo-mancuerna",
+            "remo-barra"
           ]
         },
         {
@@ -187,59 +213,21 @@
           ]
         },
         {
-          "sets": 4,
-          "reps": "8-10",
-          "rest": 120,
-          "vars": [
-            "remo-polea",
-            "remo-mancuerna",
-            "remo-maquina",
-            "remo-barra"
-          ]
-        },
-        {
           "sets": 3,
           "reps": "8-12",
           "rest": 90,
           "vars": [
+            "jalon-abierto",
             "jalon-neutro",
-            "dominadas",
-            "jalon-abierto"
+            "dominadas"
           ]
         },
         {
-          "sets": 3,
-          "reps": "12-15",
-          "rest": 60,
-          "vars": [
-            "lat-polea",
-            "lat-mancuerna"
-          ]
-        },
-        {
-          "sets": 3,
+          "sets": 2,
           "reps": "15",
           "rest": 60,
           "vars": [
             "face-pull"
-          ]
-        },
-        {
-          "sets": 3,
-          "reps": "12-15",
-          "rest": 60,
-          "vars": [
-            "curl-martillo",
-            "curl-martillo-cuerda"
-          ]
-        },
-        {
-          "sets": 3,
-          "reps": "12-15",
-          "rest": 60,
-          "vars": [
-            "triceps-overhead",
-            "press-frances"
           ]
         }
       ]
@@ -250,9 +238,9 @@
       "tag": "Viernes",
       "slots": [
         {
-          "sets": 4,
+          "sets": 3,
           "reps": "8-10",
-          "rest": 150,
+          "rest": 120,
           "vars": [
             "rumano-barra",
             "rumano-mancuernas"
@@ -271,188 +259,51 @@
         {
           "sets": 3,
           "reps": "10-12",
-          "rest": 90,
-          "vars": [
-            "bulgara",
-            "zancadas"
-          ]
-        },
-        {
-          "sets": 3,
-          "reps": "10-12",
-          "rest": 60,
+          "rest": 75,
           "vars": [
             "curl-fem-sentado",
             "curl-fem-acostado"
           ]
         },
         {
-          "sets": 4,
-          "reps": "15-20",
-          "rest": 60,
-          "vars": [
-            "pantorrilla-sentado",
-            "pantorrilla-pie",
-            "pantorrilla-prensa"
-          ]
-        },
-        {
           "sets": 3,
-          "reps": "12-15",
+          "reps": "al fallo",
           "rest": 60,
           "vars": [
-            "crunch-polea",
-            "crunch-maquina"
+            "piernas-colgado",
+            "crunch-inverso"
           ]
         }
       ]
     }
   ],
-  "rev": 4,
-  "targetsFrom": "2026-11-23",
+  "rev": 5,
+  "targetsFrom": "2026-11-30",
   "targets": {
     "TA": {
       "press-banca": {
         "w": 40,
+        "r": 8
+      },
+      "remo-polea": {
+        "w": 11,
         "r": 9
       },
       "aperturas-maquina": {
         "w": 8,
         "r": 12
       },
-      "remo-polea": {
-        "w": 11,
+      "jalon-abierto": {
+        "w": 9,
         "r": 8
       },
-      "press-militar-maquina": {
-        "w": 40,
-        "r": 10
-      },
-      "jalon-abierto": {
-        "w": 8,
-        "r": 10
-      },
       "jalon-neutro": {
-        "w": 8,
-        "r": 10
+        "w": 9,
+        "r": 8
       },
       "lat-polea": {
         "w": 1,
         "r": 15
-      },
-      "curl-z": {
-        "w": 25,
-        "r": 10
-      },
-      "triceps-cuerda": {
-        "w": 5,
-        "r": 12
-      },
-      "triceps-barra-polea": {
-        "w": 7,
-        "r": 12
-      }
-    },
-    "PA": {
-      "hack": {
-        "w": 100,
-        "r": 10
-      },
-      "prensa": {
-        "w": 150,
-        "r": 10
-      },
-      "rumano-mancuernas": {
-        "w": 32,
-        "r": 10
-      },
-      "curl-fem-acostado": {
-        "w": 7,
-        "r": 12
-      },
-      "crunch-polea": {
-        "w": 9,
-        "r": 12
-      },
-      "piernas-colgado": {
-        "w": null,
-        "r": 15
-      },
-      "rumano-barra": {
-        "w": 20,
-        "r": 10
-      }
-    },
-    "TB": {
-      "press-inclinado-maquina": {
-        "w": 60,
-        "r": 8
-      },
-      "aperturas-maquina": {
-        "w": 8,
-        "r": 12
-      },
-      "remo-polea": {
-        "w": 11,
-        "r": 8
-      },
-      "jalon-abierto": {
-        "w": 9,
-        "r": 10
-      },
-      "jalon-neutro": {
-        "w": 9,
-        "r": 10
-      },
-      "lat-polea": {
-        "w": 1,
-        "r": 15
-      },
-      "face-pull": {
-        "w": 5,
-        "r": 15
-      },
-      "curl-martillo": {
-        "w": 5,
-        "r": 12
-      },
-      "curl-martillo-cuerda": {
-        "w": 5,
-        "r": 12
-      },
-      "triceps-overhead": {
-        "w": 4,
-        "r": 12
-      },
-      "press-frances": {
-        "w": 20,
-        "r": 12
-      }
-    },
-    "PB": {
-      "rumano-mancuernas": {
-        "w": 32,
-        "r": 10
-      },
-      "hack": {
-        "w": 90,
-        "r": 12
-      },
-      "curl-fem-acostado": {
-        "w": 7,
-        "r": 12
-      },
-      "curl-fem-sentado": {
-        "w": 7,
-        "r": 12
-      },
-      "crunch-polea": {
-        "w": 9,
-        "r": 12
-      },
-      "rumano-barra": {
-        "w": 20,
-        "r": 10
       }
     }
   }
