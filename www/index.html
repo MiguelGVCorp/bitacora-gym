@@ -304,6 +304,12 @@ h2{font-family:var(--display);font-size:20px;font-weight:700;text-transform:uppe
 .prot-hint{margin:8px 0 0;font-size:13px;line-height:1.35}
 .macros.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pv-save{display:block;padding:3px 0 0;font-size:12.5px;text-align:left}
+.fphoto{display:flex;gap:12px;align-items:center;margin:0 0 10px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.fphoto img{width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none;background:var(--bg)}
+.fphoto p{margin:0;font-size:13.5px;line-height:1.35;flex:1;min-width:0}
+.fphoto p b{display:block;margin-bottom:2px}
+.pv-tag{display:inline-block;margin:0 0 8px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent-ink)}
+.pv-tag.ok{background:var(--ok-soft);color:var(--ok)}
 @media (max-width:380px){.day small{display:none}.tab{font-size:14px}}
 </style>
 </head>
@@ -356,6 +362,8 @@ h2{font-family:var(--display);font-size:20px;font-weight:700;text-transform:uppe
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <input type="file" id="photoFile" accept="image/*" multiple hidden>
+<input type="file" id="foodCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="foodGal" accept="image/*" hidden>
 
 <script src="js/capacitor-core.js"></script>
 <script>
@@ -561,6 +569,11 @@ let toastT = null;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
 
 function suggestedDay(){
+  // Si los días de la rutina llevan el nombre del día de la semana (Lunes, Martes…), sugiere el de hoy.
+  const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const wd = plain(new Date().toLocaleDateString('es-MX', {weekday: 'long'}));
+  const today = ROUTINE.find(d => plain(d.tag) === wd);
+  if (today) return today.id;
   const h = history(); const last = h[h.length-1];
   if (!last) return 'TA';
   return ORDER[(ORDER.indexOf(last.day) + 1) % ORDER.length];
@@ -722,7 +735,9 @@ const gemini = {
       if (!S.gemini.model) throw {code: 'upstream_error', message: 'Sin modelos disponibles'};
     }
     const run = async model => {
-      const body = {contents: [{role: 'user', parts: [{text: prompt}]}], generationConfig: {responseMimeType: 'application/json', temperature: 0.2}};
+      const parts = [{text: prompt}];
+      if (opts.image) parts.push({inline_data: {mime_type: 'image/jpeg', data: opts.image}});
+      const body = {contents: [{role: 'user', parts}], generationConfig: {responseMimeType: 'application/json', temperature: 0.2}};
       const d = await gemFetch(`/models/${encodeURIComponent(model)}:generateContent`, {method: 'POST', body: JSON.stringify(body), signal: opts.signal});
       const txt = ((((d && d.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('');
       if (!txt.trim()) throw {code: 'empty_completion'};
@@ -1458,6 +1473,17 @@ function resizeImage(file, max){
     img.src = url;
   });
 }
+const onFoodPhoto = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    foodPhoto = {url: await resizeImage(f, 1280)}; photoMenu = false; foodPreview = null; foodMsg = '';
+    if (view !== 'food') switchView('food'); else renderFood();
+    setTimeout(() => { const t = $('#foodText'); if (t) t.scrollIntoView({block: 'center', behavior: 'smooth'}); }, 60);
+  } catch(err){ toast('No se pudo abrir esa foto. Intenta con otra.'); }
+};
+$('#foodCam').addEventListener('change', onFoodPhoto);
+$('#foodGal').addEventListener('change', onFoodPhoto);
 $('#photoFile').addEventListener('change', async e => {
   const files = [...e.target.files].slice(0, 6); e.target.value = '';
   if (!files.length) return;
@@ -1597,12 +1623,13 @@ let foodDay = dk(Date.now()), foodMeal = autoMeal(), foodText = '', foodPreview 
 let foodMsg = '', showSetup = false, showManual = false;
 let foodPlanned = false, entryOpen = null, showScanInput = false;
 let foodDayAuto = true, mealPicked = 0, lateAsk = null;
+let foodPhoto = null, photoMenu = false;   // foto adjunta a lo que se va a calcular: {url}
 let foodMode = 'search', modeBack = 'plate', plate = [], plQ = '', editFood = null, suggMeals = [];
 
 function autoMeal(){ const h = new Date().getHours(); return h < 4 ? 'cen' : h < 12 ? 'des' : h < 18 ? 'com' : 'cen'; }
 /* Al volver a la app: si se quedó abierta de un día para otro, pasa a hoy; y elige el tiempo de comida según la hora. */
 function syncFoodNow(){
-  if (foodText.trim() || foodPreview || plate.length || foodBusy) return;
+  if (foodText.trim() || foodPreview || plate.length || foodBusy || foodPhoto) return;
   const today = dk(Date.now());
   if (foodDayAuto && foodDay !== today) foodDay = today;
   if (Date.now() - mealPicked > 45 * 60e3) foodMeal = autoMeal();
@@ -1847,6 +1874,7 @@ function searchFoods(q, n){
 }
 const mealRow = (m, i) => `<button class="sg" type="button" data-addm="${i}"><span>${esc(m.text)}<small>${m.n > 1 ? `${m.n} veces · ` : ''}toca para agregar</small></span><em>${r0(m.kcal).toLocaleString('es-MX')} kcal</em></button>`;
 function suggHTML(){
+  if (foodPhoto) return '';
   const q = foodText.trim();
   if (!q){
     suggMeals = frequent(foodMeal);
@@ -2012,20 +2040,26 @@ function renderFood(){
       </div>`;
   } else {
     if (!aiOn) html += `<p class="hint">Para calcular con IA lo que no esté en tu historial, agrega tu clave de Gemini en Ajustes (el engrane de arriba).</p>`;
-    html += `<textarea id="foodText" rows="2" placeholder="Busca o describe lo que comiste" ${foodBusy ? 'disabled' : ''}>${esc(foodText)}</textarea>
+    if (foodPhoto) html += `<div class="fphoto"><img src="${foodPhoto.url}" alt="Foto que se va a analizar">
+        <p><b>Foto lista</b>Si sabes el peso o cuántas piezas son, escríbelo abajo: mejora mucho el cálculo.</p>
+        <button class="x" type="button" id="fphotoDel" aria-label="Quitar la foto" ${foodBusy ? 'disabled' : ''}>✕</button></div>`;
+    html += `<textarea id="foodText" rows="2" placeholder="${foodPhoto ? 'Opcional: cuánto comiste (150 g, 2 piezas…)' : 'Busca o describe lo que comiste'}" ${foodBusy ? 'disabled' : ''}>${esc(foodText)}</textarea>
+      ${photoMenu && !foodBusy ? `<div class="wrow"><button class="btn" type="button" id="fphotoCam" style="flex:1">Tomar foto</button><button class="btn" type="button" id="fphotoGal" style="flex:1">Elegir de la galería</button></div>` : ''}
       ${showScanInput ? `<div class="wrow"><input id="bcIn" type="text" inputmode="numeric" placeholder="Código de barras (los números de abajo)" autocomplete="off"><button class="btn" type="button" id="bcGo">Buscar</button></div>` : ''}
       ${foodPreview || foodBusy ? '' : `<div id="sugg">${suggHTML()}</div>`}
       <div class="row-btns">
         <button class="link muted" type="button" id="manualOn">Captura manual</button>
+        ${aiOn ? `<button class="btn" type="button" id="fphotoBtn" aria-expanded="${photoMenu}">Foto</button>` : ''}
         <button class="btn" type="button" id="scanBtn">Escanear</button>
         <button class="btn" type="button" id="plateOn">Armar plato</button>
         ${foodBusy ? '<button class="btn" type="button" id="foodStop">Detener</button>' : aiOn ? '<button class="btn primary" type="button" id="foodCalc">Calcular</button>' : ''}
       </div>`;
-    if (foodBusy) html += `<p class="hint pulse">Calculando…</p>`;
+    if (foodBusy) html += `<p class="hint pulse">${foodPhoto ? 'Analizando la foto…' : 'Calculando…'}</p>`;
     if (foodMsg) html += `<p class="hint">${esc(foodMsg)}</p>`;
     if (foodPreview){
       const pt = foodPreview.items.reduce((a,i) => a + (+i.kcal||0), 0);
       html += `<div class="preview">
+        ${foodPreview.kind === 'etiqueta' ? '<span class="pv-tag ok">Leído de la etiqueta</span>' : foodPreview.kind === 'plato' ? '<span class="pv-tag">Estimado por foto: revisa las cantidades</span>' : ''}
         ${foodPreview.items.map((i, n) => `<div class="pv-row">
           <div class="pv-name"><b>${esc(i.name)}</b><small>${esc(i.qty || '')} · P ${r0(i.p)} · C ${r0(i.c)} · G ${r0(i.f)}</small>
             <button class="link pv-save${pinState(i) === 1 ? ' muted' : ''}" type="button" data-pvsave="${n}">${['☆ Guardar en Mis alimentos', '★ Guardado en Mis alimentos', '★ Actualizar el guardado con estos datos'][pinState(i)]}</button></div>
@@ -2064,9 +2098,9 @@ function renderFood(){
 }
 
 async function calcFood(){
-  const text = foodText.trim();
-  if (!text){ toast('Escribe lo que comiste.'); return; }
-  foodBusy = true; foodMsg = ''; foodPreview = null; renderFood();
+  const text = foodText.trim(), photo = foodPhoto;
+  if (!text && !photo){ toast('Escribe lo que comiste.'); return; }
+  foodBusy = true; foodMsg = ''; foodPreview = null; photoMenu = false; renderFood();
   if (!sample && samplePromise) await samplePromise;
   if (!sample){ foodBusy = false; showManual = true; renderFood(); return; }
   foodCtl = new AbortController();
@@ -2085,26 +2119,32 @@ Responde SOLO con JSON con esta forma:
 {"items":[{"name":"Taco al pastor","qty":"3 piezas","kcal":450,"p":24,"c":42,"f":21}],"note":"un supuesto breve que hiciste, o vacío"}
 Si el texto no describe comida ni bebida, responde {"items":[],"note":"explica qué falta"}.
 
-Lo que comió: """${text.slice(0, 1500)}"""`;
+${photo ? `ESTA VEZ LA PERSONA MANDÓ UNA FOTO. Primero decide qué muestra y agrega al JSON el campo "kind":
+- "etiqueta": se ve la tabla o declaración nutrimental de un producto. Lee los valores EXACTOS que aparecen (contenido energético en kcal, proteínas, grasas totales, hidratos de carbono disponibles; por 100 g, por porción y por envase, lo que venga). No uses valores genéricos ni los de arriba. Calcula para la cantidad que la persona escribió en su nota; si no escribió cantidad, usa el envase completo si la etiqueta lo trae y si no, una porción. Devuelve UN solo alimento, con el nombre del producto y la marca si se alcanzan a leer. Si la etiqueta está por 100 g, pon qty en gramos. En note di qué cantidad usaste y si algún dato no se leía bien.
+- "plato": se ve comida o bebida. Identifica cada alimento y estima su cantidad por el tamaño que aparenta (plato, cubiertos o mano como referencia). Si la nota da peso, piezas o algún detalle, tómalo como dato firme y no lo cambies. En note di el supuesto más importante que hiciste.
+- "otro": no se ve comida ni etiqueta; responde {"items":[],"kind":"otro","note":"explica qué se ve"}.
+Nota de la persona sobre la foto: """${text.slice(0, 600) || 'sin nota'}"""` : `Lo que comió: """${text.slice(0, 1500)}"""`}`;
   try {
-    const out = await sample.json(prompt, {modelTier: 'quick', signal: foodCtl.signal});
+    const out = await sample.json(prompt, {modelTier: 'quick', signal: foodCtl.signal, image: photo ? photo.url.split(',')[1] : undefined});
+    const kind = photo ? (out && ['etiqueta', 'plato'].includes(out.kind) ? out.kind : 'plato') : '';
     const items = (out && Array.isArray(out.items) ? out.items : []).map(i => ({
       name: String(i.name || 'Alimento').slice(0, 80), qty: String(i.qty || '').slice(0, 40),
       kcal: Math.max(0, r0(i.kcal)), p: Math.max(0, r0(i.p)), c: Math.max(0, r0(i.c)), f: Math.max(0, r0(i.f))
     })).map(i => {
       // Si coincide con un alimento guardado, manda el dato guardado (la IA no lo puede cambiar).
+      if (kind === 'etiqueta') return i;   // la etiqueta que se acaba de leer manda sobre lo guardado
       const f = (S.food.foods || {})[norm(i.name)], q = parseQty(i.qty);
       return f && q && q.n > 0 && (q.unit === 'g') === (f.unit === 'g') ? itemFrom(f, q.n) : i;
     }).filter(i => i.kcal || i.p || i.c || i.f).map(i => Object.assign(i, {base: {kcal: i.kcal, p: i.p, c: i.c, f: i.f}}));
-    if (!items.length) foodMsg = (out && out.note) ? String(out.note) : 'No reconocí comida en el texto. Intenta describirlo con más detalle.';
-    else foodPreview = {items, note: out.note ? String(out.note).slice(0, 200) : ''};
+    if (!items.length) foodMsg = (out && out.note) ? String(out.note) : photo ? 'No reconocí comida ni una etiqueta en la foto. Toma otra con más luz y más de cerca.' : 'No reconocí comida en el texto. Intenta describirlo con más detalle.';
+    else foodPreview = {items, kind, note: out.note ? String(out.note).slice(0, 240) : ''};
   } catch(e){
     const c = e && e.code;
     if (c === 'cancelled') foodMsg = '';
     else if (c === 'not_granted' || c === 'sampling_disabled' || c === 'not_declared' || c === 'capability_disabled' || c === 'capability_removed'){ sample = null; sampleState = 'none'; showManual = true; }
     else if (c === 'rate_limited') foodMsg = 'Llegaste al límite gratis de Gemini por ahora. Usa Armar plato o la captura manual, o intenta más tarde.';
     else if (c === 'bad_key') foodMsg = 'Tu clave de Gemini no funciona. Revísala en Ajustes (el engrane de arriba).';
-    else foodMsg = 'No pude calcularlo. Revisa tu conexión y toca Calcular otra vez.';
+    else foodMsg = photo ? 'No pude analizar la foto. Revisa tu conexión y toca Calcular otra vez.' : 'No pude calcularlo. Revisa tu conexión y toca Calcular otra vez.';
   } finally { foodBusy = false; foodCtl = null; renderFood(); }
 }
 
@@ -2179,7 +2219,11 @@ async function addEntry(items, text){
 
 $('#view-food').addEventListener('click', async e => {
   const t = e.target, b = t.closest('button'); if (!b) return;
-  if (b.id === 'scanBtn'){ scanBarcode(); return; }
+  if (b.id === 'scanBtn'){ photoMenu = false; scanBarcode(); return; }
+  if (b.id === 'fphotoBtn'){ photoMenu = !photoMenu; showScanInput = false; renderFood(); return; }
+  if (b.id === 'fphotoCam'){ $('#foodCam').click(); return; }
+  if (b.id === 'fphotoGal'){ $('#foodGal').click(); return; }
+  if (b.id === 'fphotoDel'){ foodPhoto = null; foodPreview = null; foodMsg = ''; renderFood(); return; }
   if (b.id === 'bcGo'){ lookupBarcode($('#bcIn').value); return; }
   if (b.dataset.eate){ editEntry(b.dataset.eate, en => { delete en.planned; en.t = Date.now(); }); toast('Listo, ya cuenta en tu día'); renderFood(); return; }
   if (b.dataset.eopen){ entryOpen = entryOpen === b.dataset.eopen ? null : b.dataset.eopen; renderFood(); return; }
@@ -2241,7 +2285,9 @@ $('#view-food').addEventListener('click', async e => {
   if (b.id === 'pvAdd'){
     const keys = new Set(foodPreview.items.map(i => norm(i.name)));
     if ((S.food.hidden || []).some(k => keys.has(k))){ S.food.hidden = S.food.hidden.filter(k => !keys.has(k)); saveNut(); }
-    await addEntry(foodPreview.items, foodText.trim() || foodPreview.items.map(i => i.name).join(', ')); foodPreview = null; foodText = ''; toast('Agregado'); renderFood(); return;
+    const names = foodPreview.items.map(i => i.name).join(', '), note = foodText.trim();
+    const text = foodPreview.kind ? `${foodPreview.kind === 'etiqueta' ? 'Foto de etiqueta' : 'Foto'}: ${names}${note ? ` (${note})` : ''}` : (note || names);
+    await addEntry(foodPreview.items, text.slice(0, 300)); foodPreview = null; foodText = ''; foodPhoto = null; toast('Agregado'); renderFood(); return;
   }
   if (b.dataset.addm != null){
     const m = suggMeals[+b.dataset.addm]; if (!m) return;

@@ -12,6 +12,11 @@
 - Mis alimentos: botón para guardar cada resultado; lo guardado manda sobre el cálculo de la IA.
 - Progreso: resumen semanal con veredicto y gráfica de peso promedio por semana (antes estaba en Historial).
 
+## Hecho en la versión 2.6 (30 nov 2026)
+- Comida: botón **Foto** (cámara o galería). Gemini lee la etiqueta nutrimental o estima el plato; la nota con peso o piezas se usa como dato firme.
+- Entrenar: si los días de la rutina llevan el día de la semana, la app sugiere el de hoy.
+- Rutina de 5 días al mediodía (rev 5).
+
 ## Pendiente
 - **Copia automática a Google Drive**: requiere crear un cliente OAuth de Google (Google Cloud Console, con la huella SHA-1 de la llave de firma) para que la app pueda iniciar sesión con Google y subir archivos. Mientras tanto: recordatorio del domingo + Exportar respaldo → Drive.
 
