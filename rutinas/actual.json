@@ -3,7 +3,7 @@
   "version": 1,
   "name": "5 días al mediodía · v1",
   "date": "2026-11-30",
-  "notes": "Rutina de 5 días de ~40 minutos. Mismos ejercicios y mismo trabajo semanal que la de 4 días, con hombros y brazos en su propio día. Metas solo para el Torso A de hoy; en el gym nuevo, la primera semana es para encontrar tus pesos.",
+  "notes": "Rutina de 5 días de ~40 minutos. Las metas son lo último que hiciste en tu gym anterior: en el gym nuevo son solo una guía, ajusta el peso si la máquina se siente distinta.",
   "exercises": {
     "aperturas-maquina": {
       "name": "Aperturas en máquina (pec deck)",
@@ -277,7 +277,7 @@
       ]
     }
   ],
-  "rev": 5,
+  "rev": 6,
   "targetsFrom": "2026-11-30",
   "targets": {
     "TA": {
@@ -303,6 +303,126 @@
       },
       "lat-polea": {
         "w": 1,
+        "r": 15
+      }
+    },
+    "PA": {
+      "hack": {
+        "w": 100,
+        "r": 10
+      },
+      "prensa": {
+        "w": 150,
+        "r": 10
+      },
+      "curl-fem-acostado": {
+        "w": 7,
+        "r": 12
+      },
+      "curl-fem-sentado": {
+        "w": 7,
+        "r": 12
+      },
+      "crunch-polea": {
+        "w": 9,
+        "r": 12
+      }
+    },
+    "HB": {
+      "press-militar-maquina": {
+        "w": 40,
+        "r": 8
+      },
+      "lat-polea": {
+        "w": 1,
+        "r": 15
+      },
+      "curl-z": {
+        "w": 20,
+        "r": 12
+      },
+      "curl-polea": {
+        "w": 6,
+        "r": 12
+      },
+      "triceps-barra-polea": {
+        "w": 7,
+        "r": 10
+      },
+      "triceps-cuerda": {
+        "w": 5,
+        "r": 12
+      },
+      "curl-martillo-cuerda": {
+        "w": 5,
+        "r": 12
+      },
+      "curl-martillo": {
+        "w": 5,
+        "r": 12
+      },
+      "press-frances": {
+        "w": 20,
+        "r": 12
+      },
+      "triceps-overhead": {
+        "w": 4,
+        "r": 12
+      }
+    },
+    "TB": {
+      "press-inclinado-maquina": {
+        "w": 60,
+        "r": 8
+      },
+      "press-inclinado-barra": {
+        "w": 30,
+        "r": 10
+      },
+      "remo-polea": {
+        "w": 11,
+        "r": 8
+      },
+      "aperturas-maquina": {
+        "w": 8,
+        "r": 12
+      },
+      "jalon-abierto": {
+        "w": 9,
+        "r": 8
+      },
+      "jalon-neutro": {
+        "w": 9,
+        "r": 8
+      },
+      "face-pull": {
+        "w": 5,
+        "r": 15
+      }
+    },
+    "PB": {
+      "rumano-barra": {
+        "w": 20,
+        "r": 10
+      },
+      "rumano-mancuernas": {
+        "w": 32,
+        "r": 10
+      },
+      "hack": {
+        "w": 90,
+        "r": 12
+      },
+      "curl-fem-sentado": {
+        "w": 7,
+        "r": 12
+      },
+      "curl-fem-acostado": {
+        "w": 7,
+        "r": 12
+      },
+      "piernas-colgado": {
+        "w": null,
         "r": 15
       }
     }
