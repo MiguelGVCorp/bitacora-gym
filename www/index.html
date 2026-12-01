@@ -65,12 +65,16 @@ a.link{display:inline-block;text-decoration:none}
 .tab{flex:1;min-width:0;border:0;background:transparent;padding:8px 4px;border-radius:10px;color:var(--muted);font-weight:600}
 .tab[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow);outline:1px solid var(--line)}
 
-.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 12px}
-.day{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 4px 8px;text-align:center;position:relative}
-.day b{display:block;font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:.01em;text-transform:uppercase}
-.day small{color:var(--muted);font-size:12px}
+.days{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;margin:16px 0 0}
+.day{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 2px 9px;text-align:center;min-width:0}
+.day small{display:block;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.day b{display:block;margin-top:2px;font-family:var(--display);font-size:15px;font-weight:700;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day.hoy small{color:var(--accent)}
 .day[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.day .sug{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-size:10px;font-weight:700;padding:1px 7px;border-radius:99px;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.day-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:14px 2px 12px}
+.day-head h2{margin:0;font-size:24px;line-height:1.1}
+.day-head p{margin:3px 0 0;color:var(--muted);font-size:13.5px}
+.day-head .pv-tag{margin:0 0 2px;flex:none}
 
 .session{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);margin-bottom:14px}
 .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
@@ -304,13 +308,27 @@ h2{font-family:var(--display);font-size:20px;font-weight:700;text-transform:uppe
 .prot-hint{margin:8px 0 0;font-size:13px;line-height:1.35}
 .macros.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pv-save{display:block;padding:3px 0 0;font-size:12.5px;text-align:left}
+.tools{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:6px;margin-top:10px}
+.tools .btn{padding:9px 4px;font-size:14px;white-space:nowrap}
+.tools .btn[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+.calc-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.calc-row .link{flex:none;margin-right:auto;padding:10px 0}
+.calc-row .btn{flex:none;padding:12px 10px;white-space:nowrap;font-size:14.5px}
+.calc-row .btn.primary{flex:1;font-size:16px}
+.pend-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}
+.pend-row:first-of-type{border-top:0}
+.pend-row img{width:52px;height:52px;object-fit:cover;border-radius:8px;flex:none;background:var(--bg)}
+.pend-row div{flex:1;min-width:0}
+.pend-row b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pend-row small{color:var(--muted);font-size:12.5px}
+.pend-row .btn{padding:8px 12px;font-size:14px;flex:none}
 .fphoto{display:flex;gap:12px;align-items:center;margin:0 0 10px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
 .fphoto img{width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none;background:var(--bg)}
 .fphoto p{margin:0;font-size:13.5px;line-height:1.35;flex:1;min-width:0}
 .fphoto p b{display:block;margin-bottom:2px}
-.pv-tag{display:inline-block;margin:0 0 8px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent-ink)}
+.pv-tag{display:inline-block;margin:0 0 8px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
 .pv-tag.ok{background:var(--ok-soft);color:var(--ok)}
-@media (max-width:380px){.day small{display:none}.tab{font-size:14px}}
+@media (max-width:380px){.tab{font-size:14px}.day b{font-size:14px}}
 </style>
 </head>
 <body>
@@ -883,11 +901,15 @@ $('#gearBtn').addEventListener('click', () => switchView(view === 'settings' ? '
 function renderTrain(){
   if (!S.draft) { S.draft = newDraft(suggestedDay()); saveLocal(); }
   const D = S.draft, day = dayById(D.day), sug = suggestedDay();
-  let html = `<div class="days">` + ROUTINE.map(d => `
-    <button class="day" type="button" id="day-${d.id}" data-day="${d.id}" aria-pressed="${d.id === D.day}">
-      ${d.id === sug ? '<span class="sug">Toca hoy</span>' : ''}
-      <b>${esc(d.name)}</b><small>${esc(d.tag)}</small>
-    </button>`).join('') + `</div>`;
+  const WD = {lunes: 'Lun', martes: 'Mar', miercoles: 'Mié', jueves: 'Jue', viernes: 'Vie', sabado: 'Sáb', domingo: 'Dom'};
+  const plainTag = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const shortName = n => n.length <= 9 ? n : n.split(/\s+/)[0];
+  const nSets = day.slots.reduce((a, sl) => a + sl.sets, 0), mins = Math.round((day.slots.reduce((a, sl) => a + sl.sets * (45 + sl.rest), 0) / 60 + 5) / 5) * 5;
+  let html = `<div class="days" role="group" aria-label="Día de la rutina" style="--n:${Math.min(ROUTINE.length, 7)}">` + ROUTINE.map((d, i) => `
+    <button class="day${d.id === sug ? ' hoy' : ''}" type="button" id="day-${d.id}" data-day="${d.id}" aria-pressed="${d.id === D.day}" aria-label="${esc((d.tag ? d.tag + ': ' : '') + d.name + (d.id === sug ? ', toca hoy' : ''))}">
+      <small>${d.id === sug ? 'Hoy' : esc(WD[plainTag(d.tag)] || (d.tag ? d.tag.slice(0, 5) : 'Día ' + (i + 1)))}</small><b>${esc(shortName(d.name))}</b>
+    </button>`).join('') + `</div>
+    <div class="day-head"><div><h2>${esc(day.name)}</h2><p>${day.tag ? esc(day.tag) + ' · ' : ''}${day.slots.length} ejercicios · ${nSets} series · ≈ ${mins} min</p></div>${D.day === sug ? '<span class="pv-tag">Toca hoy</span>' : ''}</div>`;
 
   html += cycleBanner();
   html += `<div class="session">
@@ -907,7 +929,7 @@ function renderTrain(){
     const wPh = p => { if (tgt) return tgt.w != null ? tgt.w : U.ph; if (!p || p.w == null) return U.ph; if (hint) return hint.to; if (isDeload() && ex.u !== 'extra') return roundTo(p.w * 0.9, ex.u === 'placas' ? 1 : 2.5); return p.w; };
     const rows = st.sets;
     const prevTxt = prev
-      ? `<div class="prev">Última vez (${dShort(prev.date)}): <b>${prev.sets.map(s => fmtSet(s, ex.u)).join(' · ')}</b>${hint ? `<div class="up">↑ Completaste ${sl.sets}×${hint.top}: hoy sube a <b>${fmtW(hint.to, ex.u)}${ex.u === 'kg' ? ' kg' : ''}</b></div>` : ''}</div>`
+      ? `<div class="prev">Última vez (${dShort(prev.date)}): <b>${prev.sets.map(s => fmtSet(s, ex.u)).join(' · ')}</b>${hint && !tgt ? `<div class="up">↑ Completaste ${sl.sets}×${hint.top}: hoy sube a <b>${fmtW(hint.to, ex.u)}${ex.u === 'kg' ? ' kg' : ''}</b></div>` : ''}</div>`
       : `<div class="prev">${dbState === 'loading' ? 'Cargando tu historial…' : 'Sin registros de este ejercicio. Elige un peso que te deje en el rango con 1-2 reps en reserva.'}</div>`;
     const tgtTxt = tgt ? `<div class="goal">🎯 Meta de hoy: <b>${tgt.w != null ? fmtW(tgt.w, ex.u) + (ex.u === 'kg' ? ' kg' : '') : 'peso corporal'} × ${tgt.r ?? esc(sl.reps)}</b> en cada serie. Ya viene puesta: solo toca ✓ (si te salen otras reps, cámbialas antes).</div>` : '';
     const swap = sl.vars.length > 1
@@ -1621,7 +1643,7 @@ const r0 = n => Math.round(+n || 0);
 let sample = null, sampleState = 'loading', samplePromise = null, nutRef = null, daysCol = null;
 let foodDay = dk(Date.now()), foodMeal = autoMeal(), foodText = '', foodPreview = null, foodBusy = false, foodCtl = null;
 let foodMsg = '', showSetup = false, showManual = false;
-let foodPlanned = false, entryOpen = null, showScanInput = false;
+let foodPlanned = false, entryOpen = null;
 let foodDayAuto = true, mealPicked = 0, lateAsk = null;
 let foodPhoto = null, photoMenu = false;   // foto adjunta a lo que se va a calcular: {url}
 let foodMode = 'search', modeBack = 'plate', plate = [], plQ = '', editFood = null, suggMeals = [];
@@ -1642,6 +1664,53 @@ async function lateDayCheck(){
   const ayer = await ask(`Ya pasa de medianoche. ¿Esto lo comiste ayer (${wd}) o es de hoy?`, `Fue ayer (${wd})`, false, 'Es de hoy');
   lateAsk = today;
   if (ayer){ foodDay = y; foodDayAuto = false; }
+}
+/* Fotos guardadas para calcular después (por ejemplo, sin internet). En el celular se guardan como archivo. */
+const PEND_MAX = 12;
+async function keepPhoto(){
+  if (!foodPhoto) return;
+  S.pend = S.pend || [];
+  const note = foodText.trim().slice(0, 200), old = foodPhoto.pid && S.pend.find(x => x.id === foodPhoto.pid);
+  if (old) old.note = note;
+  else {
+    if (S.pend.length >= PEND_MAX){ toast('Ya tienes muchas fotos guardadas. Calcula o borra alguna.'); return; }
+    const id = uid(), it = {id, note, meal: foodMeal, day: foodDay, t: Date.now()};
+    try {
+      if (IS_NATIVE && FS){
+        it.path = `pendientes/${id}.jpg`;
+        it.uri = (await FS.writeFile({path: it.path, data: foodPhoto.url.split(',')[1], directory: 'DATA', recursive: true})).uri;
+      } else it.src = await resizeImage(await (await fetch(foodPhoto.url)).blob(), 800);
+    } catch(e){ toast('No se pudo guardar la foto.'); return; }
+    S.pend.push(it);
+  }
+  saveLocal(); foodPhoto = null; foodText = ''; foodPreview = null; foodMsg = ''; photoMenu = false;
+  toast('Foto guardada. Calcúlala cuando tengas internet.'); renderFood();
+}
+async function usePend(id){
+  const p = (S.pend || []).find(x => x.id === id); if (!p || foodBusy) return;
+  try {
+    const url = p.src || 'data:image/jpeg;base64,' + (await FS.readFile({path: p.path, directory: 'DATA'})).data;
+    foodPhoto = {url, pid: p.id};
+  } catch(e){ toast('No se pudo abrir esa foto.'); return; }
+  foodText = p.note || ''; foodMode = 'search'; showManual = false; photoMenu = false;
+  if (p.meal){ foodMeal = p.meal; mealPicked = Date.now(); }
+  if (p.day && p.day !== foodDay){ foodDay = p.day; foodDayAuto = p.day === dk(Date.now()); }
+  calcFood();
+}
+function dropPend(id){
+  const p = (S.pend || []).find(x => x.id === id); if (!p) return;
+  S.pend = S.pend.filter(x => x.id !== id); saveLocal();
+  if (p.path && IS_NATIVE && FS) FS.deleteFile({path: p.path, directory: 'DATA'}).catch(() => {});
+}
+function pendHTML(){
+  const list = S.pend || []; if (!list.length) return '';
+  return `<section class="card"><div class="meal-h"><h3>Fotos por calcular</h3><span class="label">${list.length}</span></div>
+    <p class="hint" style="margin:2px 0 6px">Las guardaste para después. Con internet, toca Calcular.</p>
+    ${list.map(p => `<div class="pend-row"><img src="${esc(imgSrc(p))}" alt="Foto guardada">
+      <div><b>${esc(p.note || 'Sin nota')}</b><small>${esc(mealName(p.meal))} · ${dShort(dkParse(p.day || dk(p.t)))}</small></div>
+      <button class="btn" type="button" data-pendgo="${esc(p.id)}" ${foodBusy ? 'disabled' : ''}>Calcular</button>
+      <button class="x" type="button" data-penddel="${esc(p.id)}" aria-label="Borrar foto guardada" ${foodBusy ? 'disabled' : ''}>✕</button></div>`).join('')}
+  </section>`;
 }
 function protHint(left){
   if (left <= 19) return 'Con 1 lata de atún o 150 g de yogurt griego la completas.';
@@ -2019,6 +2088,7 @@ function renderFood(){
       ${balanceHTML(foodDay, tot)}
     </section>`;
 
+  html += pendHTML();
   html += `<section class="card">
       <h3>¿Qué comiste?</h3>
       <div class="chips meals" role="group" aria-label="Tiempo de comida">${MEALS.map(([k,n]) => `<button class="chip" type="button" data-meal="${k}" aria-pressed="${k === foodMeal}">${n}</button>`).join('')}</div>`;
@@ -2044,14 +2114,15 @@ function renderFood(){
         <p><b>Foto lista</b>Si sabes el peso o cuántas piezas son, escríbelo abajo: mejora mucho el cálculo.</p>
         <button class="x" type="button" id="fphotoDel" aria-label="Quitar la foto" ${foodBusy ? 'disabled' : ''}>✕</button></div>`;
     html += `<textarea id="foodText" rows="2" placeholder="${foodPhoto ? 'Opcional: cuánto comiste (150 g, 2 piezas…)' : 'Busca o describe lo que comiste'}" ${foodBusy ? 'disabled' : ''}>${esc(foodText)}</textarea>
-      ${photoMenu && !foodBusy ? `<div class="wrow"><button class="btn" type="button" id="fphotoCam" style="flex:1">Tomar foto</button><button class="btn" type="button" id="fphotoGal" style="flex:1">Elegir de la galería</button></div>` : ''}
-      ${showScanInput ? `<div class="wrow"><input id="bcIn" type="text" inputmode="numeric" placeholder="Código de barras (los números de abajo)" autocomplete="off"><button class="btn" type="button" id="bcGo">Buscar</button></div>` : ''}
       ${foodPreview || foodBusy ? '' : `<div id="sugg">${suggHTML()}</div>`}
-      <div class="row-btns">
-        <button class="link muted" type="button" id="manualOn">Captura manual</button>
-        ${aiOn ? `<button class="btn" type="button" id="fphotoBtn" aria-expanded="${photoMenu}">Foto</button>` : ''}
-        <button class="btn" type="button" id="scanBtn">Escanear</button>
-        <button class="btn" type="button" id="plateOn">Armar plato</button>
+      <div class="tools" style="--n:${(aiOn ? 1 : 0) + (BS ? 1 : 0) + 1}">
+        ${aiOn ? `<button class="btn" type="button" id="fphotoBtn" aria-expanded="${photoMenu}" ${foodBusy ? 'disabled' : ''}>Foto</button>` : ''}
+        ${BS ? `<button class="btn" type="button" id="scanBtn" ${foodBusy ? 'disabled' : ''}>Escanear</button>` : ''}
+        <button class="btn" type="button" id="plateOn" ${foodBusy ? 'disabled' : ''}>Armar plato</button>
+      </div>
+      ${photoMenu && !foodBusy ? `<div class="wrow" style="margin-top:6px"><button class="btn" type="button" id="fphotoCam" style="flex:1">Tomar foto</button><button class="btn" type="button" id="fphotoGal" style="flex:1">Elegir de la galería</button></div>` : ''}
+      <div class="calc-row">
+        ${foodPhoto && !foodBusy ? '<button class="btn" type="button" id="fphotoKeep">Guardar para después</button>' : '<button class="link muted" type="button" id="manualOn">Captura manual</button>'}
         ${foodBusy ? '<button class="btn" type="button" id="foodStop">Detener</button>' : aiOn ? '<button class="btn primary" type="button" id="foodCalc">Calcular</button>' : ''}
       </div>`;
     if (foodBusy) html += `<p class="hint pulse">${foodPhoto ? 'Analizando la foto…' : 'Calculando…'}</p>`;
@@ -2100,6 +2171,10 @@ function renderFood(){
 async function calcFood(){
   const text = foodText.trim(), photo = foodPhoto;
   if (!text && !photo){ toast('Escribe lo que comiste.'); return; }
+  if (photo && navigator.onLine === false){
+    foodPreview = null; foodMsg = photo.pid ? 'Sigues sin internet. La foto queda guardada para después.' : 'No tienes internet. Toca «Guardar para después» y calcúlala cuando tengas conexión.';
+    renderFood(); return;
+  }
   foodBusy = true; foodMsg = ''; foodPreview = null; photoMenu = false; renderFood();
   if (!sample && samplePromise) await samplePromise;
   if (!sample){ foodBusy = false; showManual = true; renderFood(); return; }
@@ -2144,7 +2219,7 @@ Nota de la persona sobre la foto: """${text.slice(0, 600) || 'sin nota'}"""` : `
     else if (c === 'not_granted' || c === 'sampling_disabled' || c === 'not_declared' || c === 'capability_disabled' || c === 'capability_removed'){ sample = null; sampleState = 'none'; showManual = true; }
     else if (c === 'rate_limited') foodMsg = 'Llegaste al límite gratis de Gemini por ahora. Usa Armar plato o la captura manual, o intenta más tarde.';
     else if (c === 'bad_key') foodMsg = 'Tu clave de Gemini no funciona. Revísala en Ajustes (el engrane de arriba).';
-    else foodMsg = photo ? 'No pude analizar la foto. Revisa tu conexión y toca Calcular otra vez.' : 'No pude calcularlo. Revisa tu conexión y toca Calcular otra vez.';
+    else foodMsg = !photo ? 'No pude calcularlo. Revisa tu conexión y toca Calcular otra vez.' : photo.pid ? 'No pude analizar la foto. Sigue guardada: inténtalo cuando tengas buena conexión.' : 'No pude analizar la foto. Si no tienes internet, toca «Guardar para después».';
   } finally { foodBusy = false; foodCtl = null; renderFood(); }
 }
 
@@ -2164,7 +2239,7 @@ function editEntry(id, fn){
 /* ---- Escáner de código de barras (Open Food Facts) ---- */
 const BS = plug('BarcodeScanner');
 async function scanBarcode(){
-  if (!BS){ showScanInput = !showScanInput; renderFood(); if (showScanInput) setTimeout(() => $('#bcIn') && $('#bcIn').focus(), 50); return; }
+  if (!BS){ toast('El escáner solo funciona en la app del celular.'); return; }
   try {
     const av = await BS.isGoogleBarcodeScannerModuleAvailable().catch(() => ({available: true}));
     if (av && av.available === false){
@@ -2177,13 +2252,13 @@ async function scanBarcode(){
     const code = bc && (bc.rawValue || bc.displayValue);
     if (code) lookupBarcode(code);
   } catch(e){
-    if (!/cancel/i.test(String((e && e.message) || e))) { toast('No se pudo abrir el escáner. Escribe el código.'); showScanInput = true; renderFood(); }
+    if (!/cancel/i.test(String((e && e.message) || e))) toast('No se pudo abrir el escáner. Toma una foto de la etiqueta.');
   }
 }
 async function lookupBarcode(raw){
   const code = String(raw || '').replace(/\D/g, ''); if (code.length < 6){ toast('Ese código no parece válido.'); return; }
   const known = Object.entries(S.food.foods || {}).find(([, f]) => f.code === code);
-  const toPlate = (key, serv) => { plate.push({key, n: Math.round(serv || 100)}); foodMode = 'plate'; plQ = ''; showScanInput = false; renderFood(); };
+  const toPlate = (key, serv) => { plate.push({key, n: Math.round(serv || 100)}); foodMode = 'plate'; plQ = ''; renderFood(); };
   if (known){ toPlate(known[0], known[1].serv); toast(`${known[1].name}: ajusta los gramos`); return; }
   toast('Buscando el producto…');
   try {
@@ -2193,7 +2268,7 @@ async function lookupBarcode(raw){
     const kcal = nm['energy-kcal_100g'] != null ? +nm['energy-kcal_100g'] : (nm['energy_100g'] != null ? nm['energy_100g'] / 4.184 : null);
     if (!p || kcal == null){
       toast('No encontré ese producto: agrégalo con los datos de la etiqueta');
-      modeBack = 'plate'; editFood = null; foodMode = 'newfood'; showScanInput = false; renderFood();
+      modeBack = 'plate'; editFood = null; foodMode = 'newfood'; renderFood();
       return;
     }
     const name = [p.product_name_es || p.product_name || 'Producto', String(p.brands || '').split(',')[0].trim()].filter(Boolean).join(' · ').slice(0, 80);
@@ -2220,11 +2295,17 @@ async function addEntry(items, text){
 $('#view-food').addEventListener('click', async e => {
   const t = e.target, b = t.closest('button'); if (!b) return;
   if (b.id === 'scanBtn'){ photoMenu = false; scanBarcode(); return; }
-  if (b.id === 'fphotoBtn'){ photoMenu = !photoMenu; showScanInput = false; renderFood(); return; }
+  if (b.id === 'fphotoBtn'){ photoMenu = !photoMenu; renderFood(); return; }
   if (b.id === 'fphotoCam'){ $('#foodCam').click(); return; }
   if (b.id === 'fphotoGal'){ $('#foodGal').click(); return; }
   if (b.id === 'fphotoDel'){ foodPhoto = null; foodPreview = null; foodMsg = ''; renderFood(); return; }
-  if (b.id === 'bcGo'){ lookupBarcode($('#bcIn').value); return; }
+  if (b.id === 'fphotoKeep'){ await keepPhoto(); return; }
+  if (b.dataset.pendgo){ await usePend(b.dataset.pendgo); return; }
+  if (b.dataset.penddel){
+    if (!(await ask('¿Borrar esta foto guardada?', 'Borrar', true))) return;
+    if (foodPhoto && foodPhoto.pid === b.dataset.penddel){ foodPhoto = null; foodPreview = null; }
+    dropPend(b.dataset.penddel); renderFood(); return;
+  }
   if (b.dataset.eate){ editEntry(b.dataset.eate, en => { delete en.planned; en.t = Date.now(); }); toast('Listo, ya cuenta en tu día'); renderFood(); return; }
   if (b.dataset.eopen){ entryOpen = entryOpen === b.dataset.eopen ? null : b.dataset.eopen; renderFood(); return; }
   if (b.dataset.portion){
@@ -2287,7 +2368,9 @@ $('#view-food').addEventListener('click', async e => {
     if ((S.food.hidden || []).some(k => keys.has(k))){ S.food.hidden = S.food.hidden.filter(k => !keys.has(k)); saveNut(); }
     const names = foodPreview.items.map(i => i.name).join(', '), note = foodText.trim();
     const text = foodPreview.kind ? `${foodPreview.kind === 'etiqueta' ? 'Foto de etiqueta' : 'Foto'}: ${names}${note ? ` (${note})` : ''}` : (note || names);
-    await addEntry(foodPreview.items, text.slice(0, 300)); foodPreview = null; foodText = ''; foodPhoto = null; toast('Agregado'); renderFood(); return;
+    await addEntry(foodPreview.items, text.slice(0, 300));
+    if (foodPhoto && foodPhoto.pid) dropPend(foodPhoto.pid);
+    foodPreview = null; foodText = ''; foodPhoto = null; toast('Agregado'); renderFood(); return;
   }
   if (b.dataset.addm != null){
     const m = suggMeals[+b.dataset.addm]; if (!m) return;
@@ -2360,7 +2443,6 @@ $('#view-food').addEventListener('change', e => {
   if (e.target.dataset.pv != null) renderFood();
 });
 $('#view-food').addEventListener('keydown', e => {
-  if (e.target.id === 'bcIn' && e.key === 'Enter'){ e.preventDefault(); lookupBarcode(e.target.value); }
   if ((e.target.id === 'wIn' || e.target.id === 'sIn') && e.key === 'Enter'){ e.preventDefault(); e.target.blur(); }
 });
 

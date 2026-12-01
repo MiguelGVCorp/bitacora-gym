@@ -17,6 +17,11 @@
 - Entrenar: si los días de la rutina llevan el día de la semana, la app sugiere el de hoy.
 - Rutina de 5 días al mediodía (rev 5).
 
+## Hecho en la versión 2.7 (1 dic 2026)
+- Entrenar: selector de días en una sola fila (día de la semana + nombre corto) con título, ejercicios, series y duración aproximada.
+- Comida: se quitó el campo para escribir el código de barras; botones reordenados (Foto, Escanear, Armar plato / Calcular).
+- Fotos por calcular: «Guardar para después» guarda la foto con su nota y se calcula cuando haya internet.
+
 ## Pendiente
 - **Copia automática a Google Drive**: requiere crear un cliente OAuth de Google (Google Cloud Console, con la huella SHA-1 de la llave de firma) para que la app pueda iniciar sesión con Google y subir archivos. Mientras tanto: recordatorio del domingo + Exportar respaldo → Drive.
 
