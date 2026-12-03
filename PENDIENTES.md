@@ -22,6 +22,9 @@
 - Comida: se quitó el campo para escribir el código de barras; botones reordenados (Foto, Escanear, Armar plato / Calcular).
 - Fotos por calcular: «Guardar para después» guarda la foto con su nota y se calcula cuando haya internet.
 
+## Hecho en la versión 2.8 (3 dic 2026)
+- Entrenar: cada ejercicio puede cambiar entre kg, lb y placas tocando la etiqueta de unidad. La app recuerda la elección y cada sesión guarda con qué unidad se anotó; récords, sugerencias y metas solo comparan sesiones de la misma unidad.
+
 ## Pendiente
 - **Copia automática a Google Drive**: requiere crear un cliente OAuth de Google (Google Cloud Console, con la huella SHA-1 de la llave de firma) para que la app pueda iniciar sesión con Google y subir archivos. Mientras tanto: recordatorio del domingo + Exportar respaldo → Drive.
 
