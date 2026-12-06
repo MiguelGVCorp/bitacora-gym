@@ -732,7 +732,14 @@ async function initCloud(){
 const GEM_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const geminiKey = () => (S.gemini && S.gemini.key) || '';
 async function gemFetch(path, opts = {}){
-  const r = await fetch(GEM_BASE + path, Object.assign({}, opts, {headers: {'Content-Type': 'application/json', 'x-goog-api-key': geminiKey()}}));
+  // Cada intento tiene tiempo límite: si Gemini no contesta, se corta en lugar de quedarse "Calculando…" para siempre.
+  const ctl = new AbortController(), ext = opts.signal, ms = opts.timeout || 35000;
+  const onAbort = () => ctl.abort(); if (ext){ if (ext.aborted) ctl.abort(); else ext.addEventListener('abort', onAbort); }
+  const tid = setTimeout(() => { ctl.timedOut = true; ctl.abort(); }, ms);
+  let r;
+  try { r = await fetch(GEM_BASE + path, Object.assign({}, opts, {signal: ctl.signal, headers: {'Content-Type': 'application/json', 'x-goog-api-key': geminiKey()}})); }
+  catch(e){ if (ctl.timedOut) throw {status: 504, message: 'timeout'}; throw e; }
+  finally { clearTimeout(tid); if (ext) ext.removeEventListener('abort', onAbort); }
   let data = null; try { data = await r.json(); } catch(_){}
   if (!r.ok) throw {status: r.status, message: (data && data.error && data.error.message) || ('HTTP ' + r.status)};
   return data;
@@ -751,14 +758,19 @@ function mapGem(e){
   if (e.code) return e;
   if (e.name === 'AbortError') return {code: 'cancelled'};
   if (e.status === 429) return {code: 'rate_limited'};
+  if (e.status === 504) return {code: 'timeout'};
   if (e.status === 401 || e.status === 403 || (e.status === 400 && /api.?key/i.test(e.message || ''))) return {code: 'bad_key'};
   return {code: 'upstream_error', message: e.message};
 }
 const gemini = {
   async json(prompt, opts = {}){
     if (!geminiKey()) throw {code: 'not_granted'};
+    if (S.gemini.model && Date.now() - (S.gemini.modelsAt || 0) > 7 * 864e5){
+      // Una vez por semana revisa qué modelos siguen disponibles (Google retira los viejos).
+      try { const l = await detectModels(); if (l.length){ S.gemini.models = l; if (!l.includes(S.gemini.model)) S.gemini.model = l[0]; } S.gemini.modelsAt = Date.now(); saveLocal(); } catch(_){}
+    }
     if (!S.gemini.model){
-      try { S.gemini.models = await detectModels(); S.gemini.model = S.gemini.models[0] || ''; saveLocal(); } catch(e){ throw mapGem(e); }
+      try { S.gemini.models = await detectModels(); S.gemini.model = S.gemini.models[0] || ''; S.gemini.modelsAt = Date.now(); saveLocal(); } catch(e){ throw mapGem(e); }
       if (!S.gemini.model) throw {code: 'upstream_error', message: 'Sin modelos disponibles'};
     }
     const run = async model => {
@@ -774,10 +786,11 @@ const gemini = {
     try { return await run(S.gemini.model); }
     catch(e){
       if (opts.signal && opts.signal.aborted) throw {code: 'cancelled'};
-      if (e && (e.status === 404 || e.status === 429)){
+      if (e && (e.status === 404 || e.status === 429 || e.status >= 500 || (e.status === 400 && /model|not (found|supported)/i.test(e.message || '')))){
+        if (e.status !== 429){ try { const l = await detectModels(); if (l.length){ S.gemini.models = l; S.gemini.modelsAt = Date.now(); saveLocal(); } } catch(_){} }
         const alt = (S.gemini.models || []).find(n => n !== S.gemini.model);
         if (alt){
-          try { const out = await run(alt); if (e.status === 404){ S.gemini.model = alt; saveLocal(); } return out; }
+          try { const out = await run(alt); if (e.status !== 429){ S.gemini.model = alt; saveLocal(); } return out; }
           catch(e2){ throw mapGem(e2); }
         }
       }
@@ -2185,9 +2198,32 @@ function renderFood(){
   el.innerHTML = html;
 }
 
+/* "Algo — 1,150 kcal, P 52, C 115, G 55" (una línea por alimento): se usan esos números tal cual. */
+function parseGiven(text){
+  const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean), items = [];
+  const n = (l, re) => { const m = l.match(re); return m ? +m[1].replace(/,/g, '') : null; };
+  for (const l of lines){
+    // "etiqueta por 100 g", "por lata"…: son datos para escalar, eso lo calcula Gemini.
+    if (/\bpor\s+(\d|cada|porci|pieza|pza|lata|envase|rebanada|taza)/i.test(l)) return null;
+    const kcal = n(l, /(\d[\d,]*(?:\.\d+)?)\s*kcal/i);
+    if (kcal == null) return null;
+    const p = n(l, /\bP(?:rote[ií]na)?s?\s*[:=]?\s*(\d[\d,]*(?:\.\d+)?)/i) ?? n(l, /(\d+(?:\.\d+)?)\s*g\s*(?:de\s*)?prote/i);
+    const c = n(l, /\bC(?:arb(?:o(?:hidrato)?s?)?)?\s*[:=]?\s*(\d[\d,]*(?:\.\d+)?)/i) ?? n(l, /(\d+(?:\.\d+)?)\s*g\s*(?:de\s*)?carb/i);
+    const f = n(l, /\b(?:G|F)(?:rasa)?s?\s*[:=]?\s*(\d[\d,]*(?:\.\d+)?)/i) ?? n(l, /(\d+(?:\.\d+)?)\s*g\s*(?:de\s*)?grasa/i);
+    if (p == null || c == null || f == null) return null;
+    const name = l.replace(/\s*[:—–-]?\s*\d[\d,.]*\s*kcal[\s\S]*$/i, '').replace(/[\s,:;—–-]+$/, '').trim().slice(0, 80) || 'Alimento';
+    items.push({name, qty: '', kcal: Math.round(kcal), p: Math.round(p), c: Math.round(c), f: Math.round(f)});
+  }
+  return items.length ? items : null;
+}
 async function calcFood(){
   const text = foodText.trim(), photo = foodPhoto;
   if (!text && !photo){ toast('Escribe lo que comiste.'); return; }
+  const given = !photo && parseGiven(text);
+  if (given){
+    foodPreview = {items: given.map(i => Object.assign({}, i, {base: {kcal: i.kcal, p: i.p, c: i.c, f: i.f}})), note: 'Usé los números que escribiste, sin calcular con Gemini.'};
+    foodMsg = ''; renderFood(); return;
+  }
   if (photo && navigator.onLine === false){
     foodPreview = null; foodMsg = photo.pid ? 'Sigues sin internet. La foto queda guardada para después.' : 'No tienes internet. Toca «Guardar para después» y calcúlala cuando tengas conexión.';
     renderFood(); return;
@@ -2234,6 +2270,7 @@ Nota de la persona sobre la foto: """${text.slice(0, 600) || 'sin nota'}"""` : `
     const c = e && e.code;
     if (c === 'cancelled') foodMsg = '';
     else if (c === 'not_granted' || c === 'sampling_disabled' || c === 'not_declared' || c === 'capability_disabled' || c === 'capability_removed'){ sample = null; sampleState = 'none'; showManual = true; }
+    else if (c === 'timeout') foodMsg = 'Gemini tardó demasiado en contestar. Toca Calcular otra vez, o usa la captura manual.';
     else if (c === 'rate_limited') foodMsg = 'Llegaste al límite gratis de Gemini por ahora. Usa Armar plato o la captura manual, o intenta más tarde.';
     else if (c === 'bad_key') foodMsg = 'Tu clave de Gemini no funciona. Revísala en Ajustes (el engrane de arriba).';
     else foodMsg = !photo ? 'No pude calcularlo. Revisa tu conexión y toca Calcular otra vez.' : photo.pid ? 'No pude analizar la foto. Sigue guardada: inténtalo cuando tengas buena conexión.' : 'No pude analizar la foto. Si no tienes internet, toca «Guardar para después».';

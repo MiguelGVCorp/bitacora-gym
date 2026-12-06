@@ -25,6 +25,10 @@
 ## Hecho en la versión 2.8 (3 dic 2026)
 - Entrenar: cada ejercicio puede cambiar entre kg, lb y placas tocando la etiqueta de unidad. La app recuerda la elección y cada sesión guarda con qué unidad se anotó; récords, sugerencias y metas solo comparan sesiones de la misma unidad.
 
+## Hecho en la versión 2.9 (6 dic 2026)
+- Gemini: cada intento se corta a los 35 s (ya no se queda "Calculando…"); si un modelo falla, vuelve a pedir la lista de modelos y prueba otro; la lista se refresca cada semana.
+- Comida: si el texto ya trae kcal, P, C y G (una línea por alimento), se registra directo sin Gemini. Si dice "por 100 g", "por lata", etc., sí se manda a Gemini para escalar.
+
 ## Pendiente
 - **Copia automática a Google Drive**: requiere crear un cliente OAuth de Google (Google Cloud Console, con la huella SHA-1 de la llave de firma) para que la app pueda iniciar sesión con Google y subir archivos. Mientras tanto: recordatorio del domingo + Exportar respaldo → Drive.
 
