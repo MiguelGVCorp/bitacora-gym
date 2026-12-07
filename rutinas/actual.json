@@ -1,9 +1,9 @@
 {
   "type": "bitacora-rutina",
   "version": 1,
-  "name": "5 días al mediodía · v1",
-  "date": "2026-11-30",
-  "notes": "Rutina de 5 días de ~40 minutos. Las metas son lo último que hiciste en tu gym anterior: en el gym nuevo son solo una guía, ajusta el peso si la máquina se siente distinta.",
+  "name": "5 días al mediodía · v2",
+  "date": "2026-12-07",
+  "notes": "Semana 2 en el gym nuevo. Metas con los pesos de la semana pasada en las máquinas nuevas. Cada meta trae su unidad (kg, lb o placas).",
   "exercises": {
     "aperturas-maquina": {
       "name": "Aperturas en máquina (pec deck)",
@@ -37,8 +37,8 @@
           "reps": "8-10",
           "rest": 120,
           "vars": [
-            "remo-polea",
             "remo-maquina",
+            "remo-polea",
             "remo-mancuerna",
             "remo-barra"
           ]
@@ -197,8 +197,8 @@
           "reps": "8-10",
           "rest": 120,
           "vars": [
-            "remo-polea",
             "remo-maquina",
+            "remo-polea",
             "remo-mancuerna",
             "remo-barra"
           ]
@@ -277,153 +277,137 @@
       ]
     }
   ],
-  "rev": 6,
-  "targetsFrom": "2026-11-30",
+  "rev": 7,
+  "targetsFrom": "2026-12-07",
   "targets": {
     "TA": {
       "press-banca": {
         "w": 40,
-        "r": 8
+        "r": 8,
+        "u": "kg"
       },
-      "remo-polea": {
-        "w": 11,
-        "r": 9
+      "remo-maquina": {
+        "w": 59,
+        "r": 10,
+        "u": "kg"
       },
       "aperturas-maquina": {
-        "w": 8,
-        "r": 12
+        "w": 90,
+        "r": 10,
+        "u": "lb"
       },
       "jalon-abierto": {
-        "w": 9,
-        "r": 8
-      },
-      "jalon-neutro": {
-        "w": 9,
-        "r": 8
+        "w": 8,
+        "r": 10,
+        "u": "placas"
       },
       "lat-polea": {
-        "w": 1,
-        "r": 15
+        "w": 2,
+        "r": 12,
+        "u": "placas"
       }
     },
     "PA": {
       "hack": {
-        "w": 100,
-        "r": 10
+        "w": 110,
+        "r": 8,
+        "u": "kg"
       },
       "prensa": {
-        "w": 150,
-        "r": 10
+        "w": 130,
+        "r": 10,
+        "u": "kg"
       },
       "curl-fem-acostado": {
         "w": 7,
-        "r": 12
+        "r": 12,
+        "u": "placas"
       },
-      "curl-fem-sentado": {
-        "w": 7,
-        "r": 12
-      },
-      "crunch-polea": {
-        "w": 9,
-        "r": 12
+      "crunch-maquina": {
+        "w": 8,
+        "r": 12,
+        "u": "placas"
       }
     },
     "HB": {
       "press-militar-maquina": {
-        "w": 40,
-        "r": 8
+        "w": 59,
+        "r": 10,
+        "u": "kg"
       },
       "lat-polea": {
-        "w": 1,
-        "r": 15
-      },
-      "curl-z": {
-        "w": 20,
-        "r": 12
+        "w": 2,
+        "r": 12,
+        "u": "placas"
       },
       "curl-polea": {
-        "w": 6,
-        "r": 12
+        "w": 9,
+        "r": 12,
+        "u": "placas"
       },
       "triceps-barra-polea": {
-        "w": 7,
-        "r": 10
-      },
-      "triceps-cuerda": {
-        "w": 5,
-        "r": 12
-      },
-      "curl-martillo-cuerda": {
-        "w": 5,
-        "r": 12
+        "w": 40,
+        "r": 10,
+        "u": "lb"
       },
       "curl-martillo": {
-        "w": 5,
-        "r": 12
+        "w": 20,
+        "r": 12,
+        "u": "lb"
       },
       "press-frances": {
-        "w": 20,
-        "r": 12
-      },
-      "triceps-overhead": {
-        "w": 4,
-        "r": 12
+        "w": 25,
+        "r": 10,
+        "u": "lb"
       }
     },
     "TB": {
-      "press-inclinado-maquina": {
-        "w": 60,
-        "r": 8
-      },
       "press-inclinado-barra": {
-        "w": 30,
-        "r": 10
+        "w": 22.5,
+        "r": 10,
+        "u": "kg"
       },
-      "remo-polea": {
-        "w": 11,
-        "r": 8
+      "remo-maquina": {
+        "w": 59,
+        "r": 10,
+        "u": "kg"
       },
       "aperturas-maquina": {
-        "w": 8,
-        "r": 12
+        "w": 90,
+        "r": 10,
+        "u": "lb"
       },
       "jalon-abierto": {
-        "w": 9,
-        "r": 8
-      },
-      "jalon-neutro": {
-        "w": 9,
-        "r": 8
+        "w": 8,
+        "r": 10,
+        "u": "placas"
       },
       "face-pull": {
-        "w": 5,
-        "r": 15
+        "w": 6,
+        "r": 12,
+        "u": "placas"
       }
     },
     "PB": {
       "rumano-barra": {
         "w": 20,
-        "r": 10
-      },
-      "rumano-mancuernas": {
-        "w": 32,
-        "r": 10
+        "r": 10,
+        "u": "kg"
       },
       "hack": {
         "w": 90,
-        "r": 12
-      },
-      "curl-fem-sentado": {
-        "w": 7,
-        "r": 12
+        "r": 12,
+        "u": "kg"
       },
       "curl-fem-acostado": {
         "w": 7,
-        "r": 12
+        "r": 12,
+        "u": "placas"
       },
       "piernas-colgado": {
         "w": null,
-        "r": 15
+        "r": 15,
+        "u": "extra"
       }
     }
   }

@@ -518,7 +518,8 @@ function targetFor(dayId, exId){
   const t = TARGETS[dayId] && TARGETS[dayId][exId]; if (!t) return null;
   if (history().some(h => h.day === dayId && h.date >= TARGETS_FROM)) return null;
   const w = t.w == null || t.w === '' ? null : num(t.w), r = num(t.r);
-  return (w == null && r == null) ? null : {w, r};
+  const u = ['kg', 'lb', 'placas', 'extra'].includes(t.u) ? t.u : exInfo(exId).u;
+  return (w == null && r == null) ? null : {w, r, u};
 }
 function validRoutine(r){ return r && r.type === 'bitacora-rutina' && Array.isArray(r.days) && r.days.map(toDay).filter(d => d.slots.length).length > 0; }
 const dayById = id => ROUTINE.find(d => d.id === id) || ROUTINE[0];
@@ -947,13 +948,15 @@ function renderTrain(){
     const prev = lastFor(st.v), same = !!prev && prev.u === u;
     const hint = same && !isDeload() && progressHint(sl, st.v, prev, D.day);
     const prevTop = same ? Math.max(...prev.sets.map(s => s.w || 0)) : 0;
-    const tgt = u === ex.u ? targetFor(D.day, st.v) : null;
+    const tgtAny = targetFor(D.day, st.v), tgt = tgtAny && tgtAny.u === u ? tgtAny : null;
+    const tgtOther = tgtAny && !tgt ? tgtAny : null;   // la meta está en otra unidad
     const wPh = p => { if (tgt) return tgt.w != null ? tgt.w : U.ph; if (!same || !p || p.w == null) return U.ph; if (hint) return hint.to; if (isDeload() && u !== 'extra') return roundTo(p.w * 0.9, u === 'placas' ? 1 : 2.5); return p.w; };
     const rows = st.sets;
     const prevTxt = prev
       ? `<div class="prev">Última vez (${dShort(prev.date)}): <b>${prev.sets.map(s => fmtSet(s, prev.u) + (prev.u === 'kg' && u !== 'kg' ? ' kg' : '')).join(' · ')}</b>${!same ? `<div class="up muted">Estaba en ${UNITS[prev.u].chip}; ahora anotas en ${U.chip}.</div>` : ''}${hint && !tgt ? `<div class="up">↑ Completaste ${sl.sets}×${hint.top}: hoy sube a <b>${fmtW(hint.to, u)}${u === 'kg' ? ' kg' : ''}</b></div>` : ''}</div>`
       : `<div class="prev">${dbState === 'loading' ? 'Cargando tu historial…' : 'Sin registros de este ejercicio. Elige un peso que te deje en el rango con 1-2 reps en reserva.'}</div>`;
     const tgtTxt = tgt ? `<div class="goal">🎯 Meta de hoy: <b>${tgt.w != null ? fmtW(tgt.w, u) + (u === 'kg' ? ' kg' : '') : 'peso corporal'} × ${tgt.r ?? esc(sl.reps)}</b> en cada serie. Ya viene puesta: solo toca ✓ (si te salen otras reps, cámbialas antes).</div>` : '';
+    const tgtOtherTxt = tgtOther ? `<div class="up muted">🎯 La meta de hoy está en ${UNITS[tgtOther.u].chip}: <b>${tgtOther.w != null ? fmtW(tgtOther.w, tgtOther.u) + (tgtOther.u === 'kg' ? ' kg' : '') : 'peso corporal'} × ${tgtOther.r}</b>. Toca la unidad de arriba para cambiarla.</div>` : '';
     const swap = sl.vars.length > 1
       ? `<label class="swap" for="sw-${sl.key}">Cambiar
           <select id="sw-${sl.key}" data-swap="${sl.key}">${sl.vars.map(v => `<option value="${v}" ${v === st.v ? 'selected' : ''}>${esc(exInfo(v).name)}</option>`).join('')}</select>
@@ -964,7 +967,7 @@ function renderTrain(){
       ${ex.note ? `<div class="exnote">${esc(ex.note)}</div>` : ''}
       ${swap}
       ${prevTxt}
-      ${tgtTxt}
+      ${tgtTxt}${tgtOtherTxt}
       ${si < 2 ? warmupHTML(st.v, tgt && tgt.w ? tgt.w : hint ? hint.to : prevTop) : ''}
       <div class="set-head"><span></span><span>${U.head}</span><span>Reps</span><span></span></div>
       ${rows.map((s,i) => {
