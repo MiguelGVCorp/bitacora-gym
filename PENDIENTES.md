@@ -37,3 +37,6 @@
 - 22 nov: actualizar el peso en el perfil.
 - 21-27 dic: semana de descarga (la app la propone sola desde la semana 8).
 - Mediados de enero: revisión de rutina y objetivo (se entrega como archivo de rutina).
+
+## Hecho en la versión 2.9.2 (10 dic 2026)
+- Comida: al pegar líneas con números ("Queso panela 36 g: 83 kcal, P 7, C 1, G 6"), la grasa ya no se confunde con el peso del nombre ("g: 83"). Los macros se leen solo después de las kcal.

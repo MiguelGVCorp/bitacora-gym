@@ -2205,16 +2205,19 @@ function renderFood(){
 function parseGiven(text){
   const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean), items = [];
   const n = (l, re) => { const m = l.match(re); return m ? +m[1].replace(/,/g, '') : null; };
-  for (const l of lines){
+  for (let l of lines){
     // "etiqueta por 100 g", "por lata"…: son datos para escalar, eso lo calcula Gemini.
     if (/\bpor\s+(\d|cada|porci|pieza|pza|lata|envase|rebanada|taza)/i.test(l)) return null;
-    const kcal = n(l, /(\d[\d,]*(?:\.\d+)?)\s*kcal/i);
-    if (kcal == null) return null;
-    const p = n(l, /\bP(?:rote[ií]na)?s?\s*[:=]?\s*(\d[\d,]*(?:\.\d+)?)/i) ?? n(l, /(\d+(?:\.\d+)?)\s*g\s*(?:de\s*)?prote/i);
+    const km = l.match(/(\d[\d,]*(?:\.\d+)?)\s*kcal/i);
+    if (!km) return null;
+    const kcal = +km[1].replace(/,/g, '');
+    // Los macros se buscan después de las kcal: "Queso 36 g: 83 kcal…" no debe leer "g: 83" como grasa.
+    const name0 = l.slice(0, km.index); l = l.slice(km.index + km[0].length);
+    const p = n(l,/\bP(?:rote[ií]na)?s?\s*[:=]?\s*(\d[\d,]*(?:\.\d+)?)/i) ?? n(l, /(\d+(?:\.\d+)?)\s*g\s*(?:de\s*)?prote/i);
     const c = n(l, /\bC(?:arb(?:o(?:hidrato)?s?)?)?\s*[:=]?\s*(\d[\d,]*(?:\.\d+)?)/i) ?? n(l, /(\d+(?:\.\d+)?)\s*g\s*(?:de\s*)?carb/i);
     const f = n(l, /\b(?:G|F)(?:rasa)?s?\s*[:=]?\s*(\d[\d,]*(?:\.\d+)?)/i) ?? n(l, /(\d+(?:\.\d+)?)\s*g\s*(?:de\s*)?grasa/i);
     if (p == null || c == null || f == null) return null;
-    const name = l.replace(/\s*[:—–-]?\s*\d[\d,.]*\s*kcal[\s\S]*$/i, '').replace(/[\s,:;—–-]+$/, '').trim().slice(0, 80) || 'Alimento';
+    const name = name0.replace(/[\s,:;—–-]+$/, '').trim().slice(0, 80) || 'Alimento';
     items.push({name, qty: '', kcal: Math.round(kcal), p: Math.round(p), c: Math.round(c), f: Math.round(f)});
   }
   return items.length ? items : null;
