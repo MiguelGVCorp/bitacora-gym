@@ -1,9 +1,9 @@
 {
   "type": "bitacora-rutina",
   "version": 1,
-  "name": "5 días al mediodía · v2",
-  "date": "2026-12-07",
-  "notes": "Semana 2 en el gym nuevo. Metas con los pesos de la semana pasada en las máquinas nuevas. Cada meta trae su unidad (kg, lb o placas).",
+  "name": "5 días al mediodía + sábado opcional",
+  "date": "2026-12-14",
+  "notes": "Semana 3 en el gym nuevo. El sábado es opcional: hazlo si te sientes bien y tienes tiempo, o úsalo para reponer un día que faltaste. El inclinado ya cuenta la barra (peso total).",
   "exercises": {
     "aperturas-maquina": {
       "name": "Aperturas en máquina (pec deck)",
@@ -14,6 +14,11 @@
       "name": "Aperturas en polea (cruce)",
       "u": "placas",
       "note": "Placas de cada lado. Baja controlado y siente el estiramiento."
+    },
+    "caminadora": {
+      "name": "Caminadora inclinada",
+      "u": "extra",
+      "note": "Anota los minutos en repeticiones. Inclinación 8-12 y paso firme, sin agarrarte."
     }
   },
   "days": [
@@ -275,16 +280,74 @@
           ]
         }
       ]
+    },
+    {
+      "id": "SA",
+      "name": "Sábado opcional",
+      "tag": "Sábado",
+      "slots": [
+        {
+          "sets": 3,
+          "reps": "12-15",
+          "rest": 60,
+          "vars": [
+            "lat-polea",
+            "lat-mancuerna"
+          ]
+        },
+        {
+          "sets": 2,
+          "reps": "10-12",
+          "rest": 60,
+          "vars": [
+            "curl-polea",
+            "curl-z",
+            "curl-mancuernas"
+          ]
+        },
+        {
+          "sets": 2,
+          "reps": "10-12",
+          "rest": 60,
+          "vars": [
+            "triceps-cuerda",
+            "triceps-barra-polea"
+          ]
+        },
+        {
+          "sets": 3,
+          "reps": "12-15",
+          "rest": 60,
+          "vars": [
+            "crunch-maquina",
+            "crunch-polea",
+            "piernas-colgado"
+          ]
+        },
+        {
+          "sets": 1,
+          "reps": "15-20 min",
+          "rest": 15,
+          "vars": [
+            "caminadora"
+          ]
+        }
+      ]
     }
   ],
-  "rev": 7,
-  "targetsFrom": "2026-12-07",
+  "rev": 8,
+  "targetsFrom": "2026-12-14",
   "targets": {
     "TA": {
       "press-banca": {
-        "w": 40,
+        "w": 32.5,
         "r": 8,
         "u": "kg"
+      },
+      "remo-polea": {
+        "w": 10,
+        "r": 10,
+        "u": "placas"
       },
       "remo-maquina": {
         "w": 59,
@@ -296,6 +359,11 @@
         "r": 10,
         "u": "lb"
       },
+      "jalon-neutro": {
+        "w": 8,
+        "r": 10,
+        "u": "placas"
+      },
       "jalon-abierto": {
         "w": 8,
         "r": 10,
@@ -303,14 +371,14 @@
       },
       "lat-polea": {
         "w": 2,
-        "r": 12,
+        "r": 15,
         "u": "placas"
       }
     },
     "PA": {
       "hack": {
         "w": 110,
-        "r": 8,
+        "r": 10,
         "u": "kg"
       },
       "prensa": {
@@ -319,7 +387,7 @@
         "u": "kg"
       },
       "curl-fem-acostado": {
-        "w": 7,
+        "w": 8,
         "r": 12,
         "u": "placas"
       },
@@ -337,7 +405,7 @@
       },
       "lat-polea": {
         "w": 2,
-        "r": 12,
+        "r": 15,
         "u": "placas"
       },
       "curl-polea": {
@@ -346,9 +414,9 @@
         "u": "placas"
       },
       "triceps-barra-polea": {
-        "w": 40,
-        "r": 10,
-        "u": "lb"
+        "w": 11,
+        "r": 12,
+        "u": "placas"
       },
       "curl-martillo": {
         "w": 20,
@@ -363,9 +431,14 @@
     },
     "TB": {
       "press-inclinado-barra": {
-        "w": 22.5,
-        "r": 10,
+        "w": 50,
+        "r": 8,
         "u": "kg"
+      },
+      "remo-polea": {
+        "w": 10,
+        "r": 10,
+        "u": "placas"
       },
       "remo-maquina": {
         "w": 59,
@@ -377,6 +450,11 @@
         "r": 10,
         "u": "lb"
       },
+      "jalon-neutro": {
+        "w": 8,
+        "r": 10,
+        "u": "placas"
+      },
       "jalon-abierto": {
         "w": 8,
         "r": 10,
@@ -384,29 +462,51 @@
       },
       "face-pull": {
         "w": 6,
-        "r": 12,
+        "r": 15,
         "u": "placas"
       }
     },
     "PB": {
       "rumano-barra": {
-        "w": 20,
+        "w": 40,
         "r": 10,
         "u": "kg"
       },
       "hack": {
-        "w": 90,
-        "r": 12,
+        "w": 105,
+        "r": 10,
         "u": "kg"
       },
       "curl-fem-acostado": {
-        "w": 7,
+        "w": 8,
         "r": 12,
         "u": "placas"
       },
       "piernas-colgado": {
         "w": null,
         "r": 15,
+        "u": "extra"
+      }
+    },
+    "SA": {
+      "lat-polea": {
+        "w": 2,
+        "r": 15,
+        "u": "placas"
+      },
+      "curl-polea": {
+        "w": 8,
+        "r": 12,
+        "u": "placas"
+      },
+      "crunch-maquina": {
+        "w": 8,
+        "r": 12,
+        "u": "placas"
+      },
+      "caminadora": {
+        "w": null,
+        "r": 20,
         "u": "extra"
       }
     }

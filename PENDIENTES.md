@@ -40,3 +40,8 @@
 
 ## Hecho en la versión 2.9.2 (10 dic 2026)
 - Comida: al pegar líneas con números ("Queso panela 36 g: 83 kcal, P 7, C 1, G 6"), la grasa ya no se confunde con el peso del nombre ("g: 83"). Los macros se leen solo después de las kcal.
+
+## Hecho en la versión 2.9.3 (12 dic 2026)
+- Rutina rev 8: sábado opcional (laterales, bíceps, tríceps, abdomen y caminadora inclinada). Metas de la semana 3.
+- Entrenar: el sábado sugiere reponer el día que faltó en la semana; si no faltó ninguno, sugiere el sábado. El domingo sigue el orden sin caer en el sábado.
+- Con 6 días, los botones de día se acomodan en 2 filas de 3.

@@ -600,10 +600,21 @@ function suggestedDay(){
   const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const wd = plain(new Date().toLocaleDateString('es-MX', {weekday: 'long'}));
   const today = ROUTINE.find(d => plain(d.tag) === wd);
+  const weekend = d => ['sabado', 'domingo'].includes(plain(d.tag));
+  if (today && weekend(today)){
+    // Sábado opcional: si faltó un día entre semana, sugiere reponer ese primero.
+    const mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+    const done = new Set(history().filter(s => s.date >= mon.getTime()).map(s => s.day));
+    const missed = ROUTINE.find(d => d.tag && !weekend(d) && !done.has(d.id));
+    return (missed || today).id;
+  }
   if (today) return today.id;
   const h = history(); const last = h[h.length-1];
-  if (!last) return 'TA';
-  return ORDER[(ORDER.indexOf(last.day) + 1) % ORDER.length];
+  if (!last) return ORDER[0] || 'TA';
+  // Fuera de los días con nombre (domingo, por ejemplo) sigue el orden, sin caer en los días de fin de semana.
+  const week = ROUTINE.filter(d => !weekend(d)).map(d => d.id), seq = week.length ? week : ORDER;
+  const i = seq.indexOf(last.day);
+  return seq[i < 0 ? 0 : (i + 1) % seq.length];
 }
 function preferredVariant(sl){
   if (sl.vars.includes(S.pref[sl.key])) return S.pref[sl.key];
@@ -928,7 +939,7 @@ function renderTrain(){
   const plainTag = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const shortName = n => n.length <= 9 ? n : n.split(/\s+/)[0];
   const nSets = day.slots.reduce((a, sl) => a + sl.sets, 0), mins = Math.round((day.slots.reduce((a, sl) => a + sl.sets * (45 + sl.rest), 0) / 60 + 5) / 5) * 5;
-  let html = `<div class="days" role="group" aria-label="Día de la rutina" style="--n:${Math.min(ROUTINE.length, 7)}">` + ROUTINE.map((d, i) => `
+  let html = `<div class="days" role="group" aria-label="Día de la rutina" style="--n:${ROUTINE.length > 5 ? Math.ceil(ROUTINE.length / 2) : ROUTINE.length}">` + ROUTINE.map((d, i) => `
     <button class="day${d.id === sug ? ' hoy' : ''}" type="button" id="day-${d.id}" data-day="${d.id}" aria-pressed="${d.id === D.day}" aria-label="${esc((d.tag ? d.tag + ': ' : '') + d.name + (d.id === sug ? ', toca hoy' : ''))}">
       <small>${d.id === sug ? 'Hoy' : esc(WD[plainTag(d.tag)] || (d.tag ? d.tag.slice(0, 5) : 'Día ' + (i + 1)))}</small><b>${esc(shortName(d.name))}</b>
     </button>`).join('') + `</div>
