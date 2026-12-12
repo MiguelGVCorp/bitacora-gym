@@ -14,11 +14,6 @@
       "name": "Aperturas en polea (cruce)",
       "u": "placas",
       "note": "Placas de cada lado. Baja controlado y siente el estiramiento."
-    },
-    "caminadora": {
-      "name": "Caminadora inclinada",
-      "u": "extra",
-      "note": "Anota los minutos en repeticiones. Inclinación 8-12 y paso firme, sin agarrarte."
     }
   },
   "days": [
@@ -287,6 +282,15 @@
       "tag": "Sábado",
       "slots": [
         {
+          "sets": 2,
+          "reps": "12-15",
+          "rest": 60,
+          "vars": [
+            "aperturas-maquina",
+            "aperturas-polea"
+          ]
+        },
+        {
           "sets": 3,
           "reps": "12-15",
           "rest": 60,
@@ -323,19 +327,11 @@
             "crunch-polea",
             "piernas-colgado"
           ]
-        },
-        {
-          "sets": 1,
-          "reps": "15-20 min",
-          "rest": 15,
-          "vars": [
-            "caminadora"
-          ]
         }
       ]
     }
   ],
-  "rev": 8,
+  "rev": 9,
   "targetsFrom": "2026-12-14",
   "targets": {
     "TA": {
@@ -504,10 +500,10 @@
         "r": 12,
         "u": "placas"
       },
-      "caminadora": {
-        "w": null,
-        "r": 20,
-        "u": "extra"
+      "aperturas-maquina": {
+        "w": 90,
+        "r": 12,
+        "u": "lb"
       }
     }
   }
