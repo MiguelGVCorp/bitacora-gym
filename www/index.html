@@ -2228,10 +2228,33 @@ function parseGiven(text){
     const c = n(l, /\bC(?:arb(?:o(?:hidrato)?s?)?)?\s*[:=]?\s*(\d[\d,]*(?:\.\d+)?)/i) ?? n(l, /(\d+(?:\.\d+)?)\s*g\s*(?:de\s*)?carb/i);
     const f = n(l, /\b(?:G|F)(?:rasa)?s?\s*[:=]?\s*(\d[\d,]*(?:\.\d+)?)/i) ?? n(l, /(\d+(?:\.\d+)?)\s*g\s*(?:de\s*)?grasa/i);
     if (p == null || c == null || f == null) return null;
-    const name = name0.replace(/[\s,:;—–-]+$/, '').trim().slice(0, 80) || 'Alimento';
-    items.push({name, qty: '', kcal: Math.round(kcal), p: Math.round(p), c: Math.round(c), f: Math.round(f)});
+    // "Leche 100 g: …" o "Tortilla 2 piezas: …": la cantidad va a qty para que "Guardar en Mis alimentos" guarde por 100 g o por pieza.
+    let qty = '', nm = name0;
+    const qm = [...nm.matchAll(/\(?\s*(\d+(?:[.,]\d+)?)\s*(g|gr|grs|gramos|ml|piezas?|pzas?|rebanadas?|latas?|tortillas?|huevos?)\b\s*\)?/gi)].pop();
+    if (qm && parseQty(qm[0])){ qty = qm[0].replace(/[()]/g, '').trim(); nm = (nm.slice(0, qm.index) + ' ' + nm.slice(qm.index + qm[0].length)).replace(/\s{2,}/g, ' '); }
+    const name = nm.replace(/[\s,:;—–-]+$/, '').trim().slice(0, 80) || 'Alimento';
+    items.push({name, qty, kcal: Math.round(kcal), p: Math.round(p * 10) / 10, c: Math.round(c * 10) / 10, f: Math.round(f * 10) / 10});
   }
   return items.length ? items : null;
+}
+/* "250 g de leche Lala 100 + proteína": si cada línea es un alimento de Mis alimentos con su cantidad, se calcula aquí, sin Gemini. */
+function parseSaved(text){
+  const foods = Object.values(S.food.foods || {}); if (!foods.length) return null;
+  const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean), out = [];
+  for (const l of lines){
+    const qm = [...l.matchAll(/\(?\s*(\d+(?:[.,]\d+)?|\d+\/\d+)\s*(g|gr|grs|gramos|ml|piezas?|pzas?|rebanadas?|latas?|tortillas?|huevos?)\b\s*\)?/gi)].pop();
+    let q = qm ? parseQty(qm[0]) : null, rest = qm ? l.slice(0, qm.index) + ' ' + l.slice(qm.index + qm[0].length) : l;
+    if (!q){ const m = rest.match(/^\s*(\d+(?:[.,]\d+)?)\s+/); if (m){ q = {unit: 'pz', n: +m[1].replace(',', '.')}; rest = rest.slice(m[0].length); } }
+    const key = norm(rest.replace(/^\s*de\s+/i, '').replace(/[.,;:]+$/, ''));
+    if (!key) return null;
+    const f = foods.map(f => ({f, k: norm(f.name)})).filter(x => x.k === key || (x.k.length >= 5 && (key.includes(x.k) || x.k.includes(key) && key.length >= 5)))
+      .sort((a, b) => (b.k === key) - (a.k === key) || b.k.length - a.k.length)[0];
+    if (!f) return null;
+    if (!q) q = f.f.unit === 'g' ? null : {unit: 'pz', n: 1};
+    if (!q || (q.unit === 'g') !== (f.f.unit === 'g')) return null;
+    out.push(itemFrom(f.f, q.n));
+  }
+  return out.length ? out : null;
 }
 async function calcFood(){
   const text = foodText.trim(), photo = foodPhoto;
@@ -2239,6 +2262,11 @@ async function calcFood(){
   const given = !photo && parseGiven(text);
   if (given){
     foodPreview = {items: given.map(i => Object.assign({}, i, {base: {kcal: i.kcal, p: i.p, c: i.c, f: i.f}})), note: 'Usé los números que escribiste, sin calcular con Gemini.'};
+    foodMsg = ''; renderFood(); return;
+  }
+  const saved = !photo && parseSaved(text);
+  if (saved){
+    foodPreview = {items: saved.map(i => Object.assign(i, {base: {kcal: i.kcal, p: i.p, c: i.c, f: i.f}})), note: 'Usé tus alimentos guardados, sin calcular con Gemini.'};
     foodMsg = ''; renderFood(); return;
   }
   if (photo && navigator.onLine === false){

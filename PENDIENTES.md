@@ -45,3 +45,8 @@
 - Rutina rev 8: sábado opcional (laterales, bíceps, tríceps, abdomen y caminadora inclinada). Metas de la semana 3.
 - Entrenar: el sábado sugiere reponer el día que faltó en la semana; si no faltó ninguno, sugiere el sábado. El domingo sigue el orden sin caer en el sábado.
 - Con 6 días, los botones de día se acomodan en 2 filas de 3.
+
+## Hecho en la versión 2.9.4 (15 dic 2026)
+- Comida: una línea con números y cantidad ("Leche … 100 g: 50 kcal, P 5.4…") guarda la cantidad; "Guardar en Mis alimentos" la guarda por 100 g o por pieza.
+- Comida: si cada línea es un alimento guardado con su cantidad ("250 g de leche Lala 100 + proteína"), se calcula sin Gemini y funciona sin internet.
+- Los macros de las líneas pegadas conservan un decimal.
