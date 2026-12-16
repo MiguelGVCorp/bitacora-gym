@@ -55,3 +55,6 @@
 - Progreso: comparador de fotos en pantalla completa. Elige fecha de antes y después, la pose (frente, lado, espalda) y el modo: lado a lado o deslizar una sobre otra.
 - Tocar una foto la abre en grande; con el celular de lado, los controles van a la izquierda y las fotos ocupan toda la pantalla.
 - El botón Atrás y salir de la app cierran el comparador.
+
+## Hecho en la versión 2.9.6 (16 dic 2026)
+- Comparador de fotos: ya no se sale de la pantalla con fotos grandes (las columnas y selectores se ajustan al ancho).
