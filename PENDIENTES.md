@@ -50,3 +50,8 @@
 - Comida: una línea con números y cantidad ("Leche … 100 g: 50 kcal, P 5.4…") guarda la cantidad; "Guardar en Mis alimentos" la guarda por 100 g o por pieza.
 - Comida: si cada línea es un alimento guardado con su cantidad ("250 g de leche Lala 100 + proteína"), se calcula sin Gemini y funciona sin internet.
 - Los macros de las líneas pegadas conservan un decimal.
+
+## Hecho en la versión 2.9.5 (16 dic 2026)
+- Progreso: comparador de fotos en pantalla completa. Elige fecha de antes y después, la pose (frente, lado, espalda) y el modo: lado a lado o deslizar una sobre otra.
+- Tocar una foto la abre en grande; con el celular de lado, los controles van a la izquierda y las fotos ocupan toda la pantalla.
+- El botón Atrás y salir de la app cierran el comparador.

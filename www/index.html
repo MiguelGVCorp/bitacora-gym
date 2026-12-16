@@ -283,6 +283,34 @@ h2{font-family:var(--display);font-size:20px;font-weight:700;text-transform:uppe
 .gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
 .gal-d{margin-top:12px}
 .ph{position:relative;display:block}
+.cmp img,.gal img{cursor:zoom-in}
+.cmpv{position:fixed;inset:0;z-index:42;background:#0b0b0c;color:#f2f2f2;display:flex;flex-direction:column;padding:calc(var(--sa-top) + 8px) max(10px,var(--sa-right)) calc(10px + var(--sa-bottom)) max(10px,var(--sa-left))}
+.cmpv[hidden]{display:none}
+.cmpv .bar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cmpv .bar h3{margin:0;flex:1;font-size:18px}
+.cmpv .x{background:#26262a;color:#fff;border:0;border-radius:10px;width:40px;height:40px;font-size:18px}
+.cmpv .sel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.cmpv label{font-size:12px;color:#a8a8ad;display:flex;flex-direction:column;gap:4px}
+.cmpv select{background:#1c1c1f;color:#fff;border:1px solid #333;border-radius:10px;padding:9px 8px;font:inherit;font-size:15px}
+.cmpv .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.cmpv .seg button{flex:1;min-width:0;background:#1c1c1f;color:#ddd;border:1px solid #333;border-radius:10px;padding:8px 6px;font:inherit;font-size:14px;font-weight:600}
+.cmpv .seg button.on{background:var(--accent);border-color:var(--accent);color:#111}
+.cmpv .stage{flex:1;min-height:0;position:relative;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cmpv .stage figure{margin:0;position:relative;min-height:0;display:flex;align-items:center;justify-content:center;background:#141416;border-radius:12px;overflow:hidden}
+.cmpv .stage img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;display:block}
+.cmpv figcaption{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px}
+.cmpv .stage.slide{display:block;border-radius:12px;overflow:hidden;background:#141416;touch-action:none}
+.cmpv .stage.slide img{position:absolute;inset:0}
+.cmpv .stage.slide .after{position:absolute;inset:0;clip-path:inset(0 0 0 var(--p,50%))}
+.cmpv .stage.slide .line{position:absolute;top:0;bottom:0;left:var(--p,50%);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none}
+.cmpv .stage.slide .line::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.cmpv .stage.slide .tag{position:absolute;top:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;pointer-events:none}
+.cmpv .stage.slide input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize}
+.cmpv .stage.one{grid-template-columns:1fr}
+.cmpv .empty{color:#a8a8ad;font-size:14px;align-self:center;justify-self:center;text-align:center;padding:16px}
+.cmpv figure[data-cmpz]{cursor:zoom-in}
+.cmpv .hintc{font-size:12px;color:#8c8c92;text-align:center;margin:6px 0 0}
+@media (orientation:landscape) and (max-height:600px){.cmpv{display:grid;grid-template-columns:200px 1fr;grid-auto-rows:min-content;column-gap:10px;align-content:start}.cmpv>*{grid-column:1}.cmpv .stage{grid-column:2;grid-row:1 / span 6;height:calc(100vh - var(--sa-top) - var(--sa-bottom) - 18px)}.cmpv .sel{grid-template-columns:1fr}.cmpv .seg button,.cmpv select{padding:6px}.cmpv .hintc{text-align:left}}
 .x.sm{position:absolute;top:4px;right:4px;width:28px;height:28px;font-size:13px;background:rgba(0,0,0,.55);color:#fff}
 .sum .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sum .bal{margin:10px 0 0}
@@ -383,6 +411,7 @@ h2{font-family:var(--display);font-size:20px;font-weight:700;text-transform:uppe
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <input type="file" id="photoFile" accept="image/*" multiple hidden>
+<div class="cmpv" id="cmpView" hidden role="dialog" aria-modal="true" aria-label="Comparar fotos"></div>
 <input type="file" id="foodCam" accept="image/*" capture="environment" hidden>
 <input type="file" id="foodGal" accept="image/*" hidden>
 
@@ -823,12 +852,13 @@ async function initNative(){
   if (rest) scheduleRestNotif();
   if (APP){
     APP.addListener('backButton', () => {
+      if (cmp){ if (cmp.zoom){ cmp.zoom = null; renderCmp(); } else closeCmp(); return; }
       if (!$('#modal').hidden){ closeModal(false); return; }
       if (view !== 'train'){ switchView('train'); return; }
       safe(() => APP.minimizeApp());
     });
     APP.addListener('appStateChange', st => {
-      if (!st || !st.isActive){ if (showPhotos){ showPhotos = false; if (view === 'progress') renderProgress(); } return; }
+      if (!st || !st.isActive){ if (cmp) closeCmp(); if (showPhotos){ showPhotos = false; if (view === 'progress') renderProgress(); } return; }
       autoBackup();
       checkRemoteRoutine();
       tick();
@@ -1498,7 +1528,7 @@ function weekAvgOf(field, endKey){
   return a.length ? a.reduce((x, v) => x + v, 0) / a.length : null;
 }
 const imgSrc = p => p.src || (p.uri && window.Capacitor && window.Capacitor.convertFileSrc ? window.Capacitor.convertFileSrc(p.uri) : '');
-const imgTag = p => `<img src="${esc(imgSrc(p))}" alt="Foto de progreso del ${esc(p.date)}" loading="lazy">`;
+const imgTag = p => `<img src="${esc(imgSrc(p))}" alt="Foto de progreso del ${esc(p.date)}" loading="lazy" data-phopen="${esc(p.id)}">`;
 function miniChart(pts, unit){
   const W = 640, H = 170, L = 40, R = 16, T = 16, B = 26;
   let min = Math.min(...pts.map(p => p.v)), max = Math.max(...pts.map(p => p.v));
@@ -1520,12 +1550,63 @@ function bodyHTML(){
   return `<section class="card body-card">
     <h3>Fotos de progreso</h3>
     <p class="hint">De frente, de lado y de espalda, con la misma luz y a la misma hora. Se guardan solo en tu celular (no van en el respaldo).</p>
-    <div class="row-btns" style="justify-content:flex-start"><button class="btn primary" type="button" id="photoAdd">Agregar fotos de hoy</button>${photos.length ? `<button class="btn" type="button" id="photoToggle">${showPhotos ? 'Ocultar fotos' : `Ver fotos (${dates.length} ${dates.length === 1 ? 'día' : 'días'})`}</button>` : ''}</div>
+    <div class="row-btns" style="justify-content:flex-start"><button class="btn primary" type="button" id="photoAdd">Agregar fotos de hoy</button>${dates.length > 1 && showPhotos ? '<button class="btn" type="button" id="photoCmp">Comparar en grande</button>' : ''}${photos.length ? `<button class="btn" type="button" id="photoToggle">${showPhotos ? 'Ocultar fotos' : `Ver fotos (${dates.length} ${dates.length === 1 ? 'día' : 'días'})`}</button>` : ''}</div>
     ${photos.length && !showPhotos ? '<p class="hint">Tus fotos están ocultas. Toca «Ver fotos» para mostrarlas.</p>' : ''}
     ${!showPhotos ? '' : lastSet.length ? `<div class="cmp"><div><small>Inicio · ${dShort(dkParse(dates[0]))}</small>${firstSet.map(imgTag).join('')}</div><div><small>Última · ${dShort(dkParse(dates[dates.length - 1]))}</small>${lastSet.map(imgTag).join('')}</div></div>` : firstSet.length ? `<div class="gal">${firstSet.map(imgTag).join('')}</div>` : ''}
     ${showPhotos ? dates.slice().reverse().map(dd => `<div class="gal-d"><small>${dShort(dkParse(dd))}</small><div class="gal">${photos.filter(p => p.date === dd).map(p => `<span class="ph">${imgTag(p)}<button class="x sm" type="button" data-phdel="${esc(p.id)}" aria-label="Borrar foto">✕</button></span>`).join('')}</div></div>`).join('') : ''}
   </section>`;
 }
+/* Comparador de fotos en pantalla completa: antes y después lado a lado, o deslizando una sobre otra. */
+let cmp = null;
+function photoDates(){ return [...new Set((S.photos || []).map(p => p.date))].sort(); }
+function photosOf(d){ return (S.photos || []).filter(p => p.date === d); }
+function openCmp(id){
+  const dates = photoDates(); if (!dates.length) return;
+  let b = dates[dates.length - 1], i = 0;
+  if (id){ const p = (S.photos || []).find(x => x.id === id); if (p){ b = p.date; i = Math.max(0, photosOf(b).indexOf(p)); } }
+  const a = dates.length > 1 ? (b === dates[0] ? dates[dates.length - 1] : dates[0]) : b;
+  const prev = (cmp && cmp.mode) || (() => { try { return localStorage.getItem('cmpMode'); } catch(e){ return null; } })();
+  cmp = {a: a < b ? a : b, b: a < b ? b : a, i, mode: dates.length > 1 ? (prev === 'slide' ? 'slide' : 'side') : 'one', p: 50};
+  const v = $('#cmpView'); v.hidden = false; document.body.style.overflow = 'hidden'; renderCmp();
+}
+function closeCmp(){ cmp = null; const v = $('#cmpView'); v.hidden = true; v.innerHTML = ''; document.body.style.overflow = ''; }
+function renderCmp(){
+  if (!cmp) return;
+  const dates = photoDates(), A = photosOf(cmp.a), B = photosOf(cmp.b), n = Math.max(A.length, B.length, 1);
+  if (cmp.i >= n) cmp.i = 0;
+  const pa = A[cmp.i] || A[0], pb = B[cmp.i] || B[0], one = cmp.mode === 'one';
+  const opt = sel => dates.map(d => `<option value="${d}"${d === sel ? ' selected' : ''}>${esc(dShort(dkParse(d)))}</option>`).join('');
+  const img = (p, cls) => p ? `<img${cls ? ` class="${cls}"` : ''} src="${esc(imgSrc(p))}" alt="Foto del ${esc(p.date)}">` : '';
+  let stage;
+  if (one) stage = `<div class="stage one"><figure>${img(pb)}<figcaption>${esc(dShort(dkParse(cmp.b)))}</figcaption></figure></div>`;
+  else if (cmp.mode === 'slide') stage = `<div class="stage slide" style="--p:${cmp.p}%">${img(pa)}<div class="after">${img(pb)}</div><div class="line"></div><span class="tag" style="left:8px">Antes</span><span class="tag" style="right:8px">Después</span><input type="range" min="0" max="100" step="0.5" value="${cmp.p}" id="cmpRange" aria-label="Deslizar entre antes y después"></div>`;
+  else if (cmp.zoom) { const z = cmp.zoom === 'a' ? pa : pb, zd = cmp.zoom === 'a' ? cmp.a : cmp.b;
+    stage = `<div class="stage one"><figure data-cmpz="">${img(z)}<figcaption>${cmp.zoom === 'a' ? 'Antes' : 'Después'} · ${esc(dShort(dkParse(zd)))} · toca para volver</figcaption></figure></div>`; }
+  else stage = `<div class="stage"><figure data-cmpz="a">${img(pa) || '<span class="empty">Sin foto</span>'}<figcaption>Antes · ${esc(dShort(dkParse(cmp.a)))}</figcaption></figure><figure data-cmpz="b">${img(pb) || '<span class="empty">Sin foto</span>'}<figcaption>Después · ${esc(dShort(dkParse(cmp.b)))}</figcaption></figure></div>`;
+  $('#cmpView').innerHTML = `<div class="bar"><h3>${one ? 'Foto' : 'Comparar fotos'}</h3><button class="x" type="button" data-cmp="close" aria-label="Cerrar">✕</button></div>
+    ${one ? '' : `<div class="sel"><label>Antes<select id="cmpA">${opt(cmp.a)}</select></label><label>Después<select id="cmpB">${opt(cmp.b)}</select></label></div>
+    <div class="seg"><button type="button" data-cmpmode="side" class="${cmp.mode === 'side' ? 'on' : ''}">Lado a lado</button><button type="button" data-cmpmode="slide" class="${cmp.mode === 'slide' ? 'on' : ''}">Deslizar</button></div>`}
+    ${n > 1 ? `<div class="seg">${Array.from({length: n}, (_, k) => `<button type="button" data-cmpi="${k}" class="${k === cmp.i ? 'on' : ''}">${['Frente', 'Lado', 'Espalda'][k] && n <= 3 ? ['Frente', 'Lado', 'Espalda'][k] : `Foto ${k + 1}`}</button>`).join('')}</div>` : ''}
+    ${stage}
+    ${one || cmp.zoom ? '' : `<p class="hintc">${cmp.mode === 'slide' ? 'Arrastra a los lados para ver el cambio.' : 'Toca una foto para verla completa. Gira el celular para verlas más grandes.'}</p>`}`;
+}
+$('#cmpView').addEventListener('click', e => {
+  const fz = e.target.closest('figure[data-cmpz]');
+  if (fz && cmp){ cmp.zoom = fz.dataset.cmpz || null; renderCmp(); return; }
+  const b = e.target.closest('button'); if (!b || !cmp) return;
+  if (b.dataset.cmp === 'close'){ if (cmp.zoom){ cmp.zoom = null; renderCmp(); } else closeCmp(); return; }
+  if (b.dataset.cmpmode){ cmp.zoom = null; cmp.mode = b.dataset.cmpmode; try { localStorage.setItem('cmpMode', cmp.mode); } catch(err){} renderCmp(); return; }
+  if (b.dataset.cmpi != null){ cmp.i = +b.dataset.cmpi; renderCmp(); return; }
+});
+$('#cmpView').addEventListener('change', e => {
+  if (!cmp) return;
+  if (e.target.id === 'cmpA'){ cmp.a = e.target.value; renderCmp(); }
+  if (e.target.id === 'cmpB'){ cmp.b = e.target.value; renderCmp(); }
+});
+$('#cmpView').addEventListener('input', e => {
+  if (!cmp || e.target.id !== 'cmpRange') return;
+  cmp.p = +e.target.value; const st = e.target.closest('.stage'); if (st) st.style.setProperty('--p', cmp.p + '%');
+});
 function resizeImage(file, max){
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
@@ -1571,7 +1652,9 @@ $('#photoFile').addEventListener('change', async e => {
   toast(n ? `${n} ${n === 1 ? 'foto guardada' : 'fotos guardadas'}` : 'No se pudieron guardar las fotos');
 });
 $('#view-progress').addEventListener('click', async e => {
+  const im = e.target.closest('img[data-phopen]'); if (im){ openCmp(im.dataset.phopen); return; }
   const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'photoCmp'){ openCmp(); return; }
   if (b.dataset.sumw != null){ sumWeek = +b.dataset.sumw; renderProgress(); return; }
   if (b.id === 'sumBackup'){ exportJson(); return; }
   if (b.id === 'sumShare'){
@@ -2555,7 +2638,7 @@ function switchView(v){
   if (v === 'train') renderTrain();
   if (v === 'food'){ foodDay = foodDay > dk(Date.now()) ? dk(Date.now()) : foodDay; syncFoodNow(); renderFood(); }
   if (v === 'history') renderHistory();
-  if (v !== 'progress') showPhotos = false;
+  if (v !== 'progress'){ showPhotos = false; if (cmp) closeCmp(); }
   if (v === 'progress') renderProgress();
   window.scrollTo({top:0});
 }
