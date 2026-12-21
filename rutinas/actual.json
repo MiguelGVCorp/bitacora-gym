@@ -2,8 +2,8 @@
   "type": "bitacora-rutina",
   "version": 1,
   "name": "5 días al mediodía + sábado opcional",
-  "date": "2026-12-14",
-  "notes": "Semana 3 en el gym nuevo. El sábado es opcional: hazlo si te sientes bien y tienes tiempo, o úsalo para reponer un día que faltaste. El inclinado ya cuenta la barra (peso total).",
+  "date": "2026-12-21",
+  "notes": "Semana 4 en el gym nuevo, a darle duro. La descarga se pasa a la semana del 28 dic (con 31 y 1 de enero de por medio). El inclinado cuenta la barra (peso total). Curl martillo en kg.",
   "exercises": {
     "aperturas-maquina": {
       "name": "Aperturas en máquina (pec deck)",
@@ -331,12 +331,12 @@
       ]
     }
   ],
-  "rev": 10,
-  "targetsFrom": "2026-12-14",
+  "rev": 11,
+  "targetsFrom": "2026-12-21",
   "targets": {
     "TA": {
       "press-banca": {
-        "w": 32.5,
+        "w": 35,
         "r": 8,
         "u": "kg"
       },
@@ -379,11 +379,11 @@
       },
       "prensa": {
         "w": 130,
-        "r": 10,
+        "r": 12,
         "u": "kg"
       },
       "curl-fem-acostado": {
-        "w": 8,
+        "w": 9,
         "r": 12,
         "u": "placas"
       },
@@ -396,7 +396,7 @@
     "HB": {
       "press-militar-maquina": {
         "w": 59,
-        "r": 10,
+        "r": 12,
         "u": "kg"
       },
       "lat-polea": {
@@ -404,8 +404,18 @@
         "r": 15,
         "u": "placas"
       },
+      "curl-z": {
+        "w": 20,
+        "r": 12,
+        "u": "kg"
+      },
       "curl-polea": {
         "w": 9,
+        "r": 12,
+        "u": "placas"
+      },
+      "triceps-cuerda": {
+        "w": 11,
         "r": 12,
         "u": "placas"
       },
@@ -415,9 +425,9 @@
         "u": "placas"
       },
       "curl-martillo": {
-        "w": 20,
+        "w": 25,
         "r": 12,
-        "u": "lb"
+        "u": "kg"
       },
       "press-frances": {
         "w": 25,
@@ -428,7 +438,7 @@
     "TB": {
       "press-inclinado-barra": {
         "w": 50,
-        "r": 8,
+        "r": 10,
         "u": "kg"
       },
       "remo-polea": {
@@ -457,8 +467,8 @@
         "u": "placas"
       },
       "face-pull": {
-        "w": 6,
-        "r": 15,
+        "w": 7,
+        "r": 12,
         "u": "placas"
       }
     },
@@ -469,12 +479,12 @@
         "u": "kg"
       },
       "hack": {
-        "w": 105,
+        "w": 115,
         "r": 10,
         "u": "kg"
       },
       "curl-fem-acostado": {
-        "w": 8,
+        "w": 9,
         "r": 12,
         "u": "placas"
       },
@@ -491,7 +501,7 @@
         "u": "placas"
       },
       "curl-polea": {
-        "w": 8,
+        "w": 9,
         "r": 12,
         "u": "placas"
       },
@@ -504,6 +514,11 @@
         "w": 90,
         "r": 12,
         "u": "lb"
+      },
+      "triceps-cuerda": {
+        "w": 11,
+        "r": 12,
+        "u": "placas"
       }
     }
   },
