@@ -183,6 +183,7 @@ h2{font-family:var(--display);font-size:20px;font-weight:700;text-transform:uppe
 .kc-big span{font-size:20px;font-weight:700;color:var(--muted)}
 .kc-side{text-align:right;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .kc-side .link{padding:2px 0;font-size:13px}
+.mtag{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--text);font-size:12px}
 .mbar{height:6px;border-radius:6px;background:var(--surface-2);overflow:hidden;margin-top:6px}
 .mbar.big{height:10px}
 .mbar i{display:block;height:100%;background:var(--muted);border-radius:inherit}
@@ -1245,8 +1246,9 @@ function weekSummary(offset){
   const timed = ses.filter(h => h.duration);
   const prs = ses.flatMap(h => h.prs || []);
   const days = Object.values(S.food.days || {}).filter(d => d.date >= w.start && d.date <= w.end);
-  const T = S.food.profile && S.food.profile.targets;
   const logged = days.filter(d => (d.entries || []).some(e => !e.planned));
+  const tl = S.food.profile && S.food.profile.targets ? logged.map(d => targetsFor(d.date)) : [];
+  const T = S.food.profile && S.food.profile.targets ? {kcal: tl.length ? Math.round(tl.reduce((x, t) => x + t.kcal, 0) / tl.length / 50) * 50 : targetsFor(w.end).kcal, p: S.food.profile.targets.p} : null;
   const kc = logged.map(d => totals(d).kcal), pr = logged.map(d => totals(d).p);
   const avg = a => a.length ? a.reduce((x, v) => x + v, 0) / a.length : null;
   const inRange = (r, f) => Object.values(S.food.days || {}).filter(d => d[f] != null && d.date >= r.start && d.date <= r.end).map(d => +d[f]);
@@ -1254,11 +1256,12 @@ function weekSummary(offset){
   const st = inRange(w, 'steps');
   const wa = inRange(w, 'waist'), waPrev = inRange(prev, 'waist');
   return {w, ses: ses.length, target: ORDER.length, dur: timed.length ? avg(timed.map(h => h.duration)) / 60 : null, prs,
-    logged: logged.length, kcal: avg(kc), kcalT: T && T.kcal, protOk: T ? pr.filter(p => p >= T.p).length : null, protT: T && T.p,
+    logged: logged.length, kcal: avg(kc), kcalT: T && T.kcal, protOk: T ? logged.filter((d, i) => pr[i] >= tl[i].p).length : null, protT: T && T.p,
     wt, wtDiff: wt != null && wtPrev != null ? wt - wtPrev : null, steps: avg(st), stepsN: st.length, stepsOk: st.filter(v => v >= STEP_GOAL).length,
     waist: wa.length ? wa[wa.length - 1] : null, waistDiff: wa.length && waPrev.length ? wa[wa.length - 1] - waPrev[waPrev.length - 1] : null};
 }
 const sgn = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 10 ** d) / 10 ** d);
+function dShortK(k){ return dkParse(k).toLocaleDateString('es-MX', {day:'numeric', month:'short'}); }
 function weekRangeLabel(w){ return `${dShort(dkParse(w.start))} – ${dShort(dkParse(w.end))}`; }
 function summaryText(m){
   const L = [`Resumen Bitácora Gym · semana ${weekRangeLabel(m.w)}`];
@@ -1896,6 +1899,14 @@ function calcTargets(p){
   return {kcal, p: prot, c: carb, f: fat, tdee: Math.round(tdee), bmr: Math.round(bmr)};
 }
 
+function inMaint(k, P = S.food.profile){ const m = P && P.maint; return !!(m && m.from && m.to && k >= m.from && k <= m.to); }
+function targetsFor(k){
+  const P = S.food.profile; if (!P || !P.targets) return null;
+  if (!inMaint(k, P)) return P.targets;
+  const t = calcTargets(Object.assign({}, P, {goal: 'recomp'})), b = P.targets;
+  t.p = Math.max(t.p, b.p); t.c = Math.max(50, Math.round((t.kcal - t.p*4 - t.f*9) / 4)); t.maint = true;
+  return t;
+}
 function dayDoc(k){ return S.food.days[k] || {date: k, entries: [], weight: null}; }
 function putDay(k, doc){ doc.date = k; S.food.days[k] = doc; if (CLOUD) S.food.dirty[k] = true; saveLocal(); setStatus(); flushFood(); }
 function totals(doc){
@@ -1943,15 +1954,16 @@ function initFoodCloud(db, id){
 /* ---- Balance semanal: sugiere cómo cuadrar si te pasaste, sin cambiar la meta normal ---- */
 const r50 = n => Math.round(n / 50) * 50;
 function weekBalance(today){
-  const T = S.food.profile.targets; let bal = 0, n = 0;
+  let bal = 0, n = 0;
   for (let i = 1; i <= 7; i++){
-    const d = S.food.days[dkShift(today, -i)];
-    if (d && (d.entries || []).length){ bal += totals(d).kcal - T.kcal; n++; }
+    const k = dkShift(today, -i), d = S.food.days[k];
+    if (inMaint(k) !== inMaint(today)) continue;
+    if (d && (d.entries || []).length){ bal += totals(d).kcal - targetsFor(k).kcal; n++; }
   }
   return {bal, n};
 }
 function compPlan(excess){
-  const P = S.food.profile, T = P.targets;
+  const P = S.food.profile, T = targetsFor(dk(Date.now()));
   const floor = Math.max(T.bmr || 0, P.sex === 'm' ? 1200 : 1500);
   const maxCut = Math.max(0, Math.min(300, T.kcal - floor));
   if (excess < 150 || maxCut < 100) return null;
@@ -1965,7 +1977,7 @@ function compPlan(excess){
 function balanceHTML(day, tot){
   const P = S.food.profile; if (!P || !P.targets) return '';
   const today = dk(Date.now()); if (day !== today) return '';
-  const T = P.targets, wb = weekBalance(today), fmt = n => r0(n).toLocaleString('es-MX');
+  const T = targetsFor(today), wb = weekBalance(today), fmt = n => r0(n).toLocaleString('es-MX');
   const macros = pl => `proteína ${pl.p} g · carbos ${pl.c} g · grasa ${pl.f} g`;
   const todayOver = tot.kcal - T.kcal;
   if (todayOver > 150){
@@ -2159,6 +2171,16 @@ function setupForm(){
       <label for="f-act" class="wide">Actividad<select id="f-act">${Object.entries(ACT).map(([k,a]) => `<option value="${k}" ${p.act === k ? 'selected' : ''}>${esc(a.label)}</option>`).join('')}</select></label>
       <label for="f-goal" class="wide">Objetivo<select id="f-goal">${Object.entries(GOALS).map(([k,g]) => `<option value="${k}" ${p.goal === k ? 'selected' : ''}>${esc(g.label)}</option>`).join('')}</select></label>
     </div>
+    ${S.food.profile ? `<h3 style="margin-top:18px">Periodo de mantenimiento</h3>
+    <p class="hint" style="margin-top:4px">Esos días tu meta sube a mantenimiento (misma proteína) y al terminar regresa sola a tu objetivo. El balance semanal compara cada día con la meta que tenía.</p>
+    <div class="form-grid">
+      <label for="f-mfrom">Desde<input id="f-mfrom" type="date" value="${esc((p.maint && p.maint.from) || '')}"></label>
+      <label for="f-mto">Hasta<input id="f-mto" type="date" value="${esc((p.maint && p.maint.to) || '')}"></label>
+    </div>
+    <div class="row-btns" style="margin-top:8px">
+      <button class="btn" type="button" id="maintWeek">Esta semana</button>
+      <button class="btn" type="button" id="maintClear">Quitar</button>
+    </div>` : ''}
     <div class="row-btns">
       ${S.food.profile ? '<button class="btn" type="button" id="setupCancel">Cancelar</button>' : ''}
       <button class="btn primary" type="button" id="setupSave">Calcular meta</button>
@@ -2174,7 +2196,7 @@ function bar(val, goal, cls = ''){
 function renderFood(){
   const el = $('#view-food');
   if (!S.food.profile || showSetup){ el.innerHTML = `<div style="height:16px"></div>` + setupForm(); return; }
-  const P = S.food.profile, T = P.targets, doc = dayDoc(foodDay), tot = totals(doc);
+  const P = S.food.profile, T = targetsFor(foodDay), doc = dayDoc(foodDay), tot = totals(doc);
   const today = dk(Date.now()), isToday = foodDay === today;
   const left = T.kcal - tot.kcal;
   const dLabel = isToday ? 'Hoy' : foodDay === dkShift(today, -1) ? 'Ayer' : foodDay === dkShift(today, 1) ? 'Mañana' : dkParse(foodDay).toLocaleDateString('es-MX', {weekday:'long'});
@@ -2197,7 +2219,7 @@ function renderFood(){
       <div class="kc-top">
         <div><div class="label">${left >= 0 ? 'Te quedan' : 'Te pasaste por'}</div>
           <div class="kc-big">${Math.abs(r0(left)).toLocaleString('es-MX')}<span> kcal</span></div></div>
-        <div class="kc-side">${r0(tot.kcal).toLocaleString('es-MX')} de ${T.kcal.toLocaleString('es-MX')}<br><button class="link" type="button" id="editGoal">Ajustar meta</button></div>
+        <div class="kc-side">${r0(tot.kcal).toLocaleString('es-MX')} de ${T.kcal.toLocaleString('es-MX')}${T.maint ? `<br><span class="mtag">Mantenimiento hasta ${esc(dShortK(P.maint.to))}</span>` : ''}<br><button class="link" type="button" id="editGoal">Ajustar meta</button></div>
       </div>
       ${bar(tot.kcal, T.kcal, 'big')}
       <div class="prot-box">
@@ -2514,14 +2536,23 @@ $('#view-food').addEventListener('click', async e => {
     const g = id => $('#' + id).value;
     const p = {sex: g('f-sex'), age: num(g('f-age')), height: num(g('f-height')), weight: num(g('f-weight')), act: g('f-act'), goal: g('f-goal')};
     if (!p.age || !p.height || !p.weight || p.age < 14 || p.height < 120 || p.weight < 35){ toast('Revisa edad, estatura y peso.'); return; }
+    const mf = $('#f-mfrom') ? g('f-mfrom') : '', mt = $('#f-mto') ? g('f-mto') : '';
+    if (mf && mt && mt >= mf) p.maint = {from: mf, to: mt};
+    else if (mf || mt){ toast('Revisa las fechas del mantenimiento.'); return; }
     p.targets = calcTargets(p); p.updated = Date.now();
     S.food.profile = p; if (CLOUD) S.food.dirty._profile = true; showSetup = false;
     const doc = JSON.parse(JSON.stringify(dayDoc(dk(Date.now()))));
     if (!doc.weight){ doc.weight = p.weight; S.food.days[doc.date || dk(Date.now())] = doc; putDay(dk(Date.now()), doc); }
     saveLocal(); setStatus(); flushFood(); renderFood();
-    toast(`Meta: ${p.targets.kcal.toLocaleString('es-MX')} kcal y ${p.targets.p} g de proteína`);
+    const tt = targetsFor(dk(Date.now()));
+    toast(p.maint && tt.maint ? `Mantenimiento: ${tt.kcal.toLocaleString('es-MX')} kcal hasta el ${dShortK(p.maint.to)}; luego ${p.targets.kcal.toLocaleString('es-MX')}` : `Meta: ${p.targets.kcal.toLocaleString('es-MX')} kcal y ${p.targets.p} g de proteína`);
     return;
   }
+  if (b.id === 'maintWeek'){
+    const t = dk(Date.now()), dow = (dkParse(t).getDay() + 6) % 7;
+    $('#f-mfrom').value = dkShift(t, -dow); $('#f-mto').value = dkShift(t, 6 - dow); return;
+  }
+  if (b.id === 'maintClear'){ $('#f-mfrom').value = ''; $('#f-mto').value = ''; return; }
   if (b.id === 'setupCancel'){ showSetup = false; renderFood(); return; }
   if (b.id === 'editGoal'){ showSetup = true; renderFood(); return; }
   if (b.id === 'dPrev'){ foodDay = dkShift(foodDay, -1); foodDayAuto = false; foodPreview = null; renderFood(); return; }

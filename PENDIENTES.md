@@ -58,3 +58,7 @@
 
 ## Hecho en la versión 2.9.6 (16 dic 2026)
 - Comparador de fotos: ya no se sale de la pantalla con fotos grandes (las columnas y selectores se ajustan al ancho).
+
+## Hecho en la versión 2.9.7 (21 dic 2026)
+- Comida: periodo de mantenimiento programable en "Ajustar meta" (fechas o botón "Esta semana"). Esos días la meta sube a mantenimiento con la misma proteína y al terminar regresa sola al objetivo; se ve la etiqueta "Mantenimiento hasta…".
+- Balance semanal y resumen: cada día se compara con la meta que tenía, y los días de mantenimiento no se mezclan con los normales (no pide recortes por esa semana).
