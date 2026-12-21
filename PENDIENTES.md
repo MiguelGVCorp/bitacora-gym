@@ -62,3 +62,7 @@
 ## Hecho en la versión 2.9.7 (21 dic 2026)
 - Comida: periodo de mantenimiento programable en "Ajustar meta" (fechas o botón "Esta semana"). Esos días la meta sube a mantenimiento con la misma proteína y al terminar regresa sola al objetivo; se ve la etiqueta "Mantenimiento hasta…".
 - Balance semanal y resumen: cada día se compara con la meta que tenía, y los días de mantenimiento no se mezclan con los normales (no pide recortes por esa semana).
+
+## Hecho en la versión 2.9.8 (21 dic 2026)
+- Días de mantenimiento: ahora se pueden programar varios (días sueltos como el 24 y el 31, o semanas). "Hasta" vacío = un solo día ("día libre"); se agregan y quitan como chips.
+- En un día de mantenimiento la app no sugiere recortes aunque te pases, y los días siguientes no te los cobran.

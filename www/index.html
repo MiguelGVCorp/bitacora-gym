@@ -183,6 +183,9 @@ h2{font-family:var(--display);font-size:20px;font-weight:700;text-transform:uppe
 .kc-big span{font-size:20px;font-weight:700;color:var(--muted)}
 .kc-side{text-align:right;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .kc-side .link{padding:2px 0;font-size:13px}
+.mlist{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.mchip{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 10px;border-radius:999px;background:var(--accent-soft);font-size:13px}
+.mchip button{border:0;background:none;color:inherit;font-size:18px;line-height:1;padding:0 6px;cursor:pointer}
 .mtag{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--text);font-size:12px}
 .mbar{height:6px;border-radius:6px;background:var(--surface-2);overflow:hidden;margin-top:6px}
 .mbar.big{height:10px}
@@ -1899,7 +1902,15 @@ function calcTargets(p){
   return {kcal, p: prot, c: carb, f: fat, tdee: Math.round(tdee), bmr: Math.round(bmr)};
 }
 
-function inMaint(k, P = S.food.profile){ const m = P && P.maint; return !!(m && m.from && m.to && k >= m.from && k <= m.to); }
+function maintList(P = S.food.profile){
+  if (!P) return [];
+  if (P.maint && !P.maints){ P.maints = [P.maint]; delete P.maint; }
+  return (P.maints || []).filter(m => m && m.from && m.to);
+}
+function maintAt(k, P = S.food.profile){ return maintList(P).find(m => k >= m.from && k <= m.to) || null; }
+function inMaint(k, P = S.food.profile){ return !!maintAt(k, P); }
+function maintLabel(m){ return m.from === m.to ? `${dShortK(m.from)} (día libre)` : `${dShortK(m.from)} – ${dShortK(m.to)}`; }
+let maintDraft = null;
 function targetsFor(k){
   const P = S.food.profile; if (!P || !P.targets) return null;
   if (!inMaint(k, P)) return P.targets;
@@ -1980,6 +1991,7 @@ function balanceHTML(day, tot){
   const T = targetsFor(today), wb = weekBalance(today), fmt = n => r0(n).toLocaleString('es-MX');
   const macros = pl => `proteína ${pl.p} g · carbos ${pl.c} g · grasa ${pl.f} g`;
   const todayOver = tot.kcal - T.kcal;
+  if (T.maint && todayOver > 0) return '';
   if (todayOver > 150){
     const pl = compPlan(Math.max(0, wb.bal) + todayOver);
     if (!pl) return '';
@@ -2158,6 +2170,11 @@ function manageHTML(){
   </div>`;
 }
 
+function maintListHTML(){
+  const L = (maintDraft || []).slice().sort((a, b) => a.from < b.from ? -1 : 1);
+  if (!L.length) return '<p class="hint" style="margin-top:8px">Sin días programados.</p>';
+  return `<div class="mlist">${L.map(m => `<span class="mchip">${esc(maintLabel(m))}<button type="button" data-maintdel="${m.from}|${m.to}" aria-label="Quitar">×</button></span>`).join('')}</div>`;
+}
 function setupForm(){
   const p = S.food.profile || {sex:'h', age:'', height:'', weight:'', act:'sed', goal:'bajar'};
   return `<section class="card">
@@ -2171,16 +2188,17 @@ function setupForm(){
       <label for="f-act" class="wide">Actividad<select id="f-act">${Object.entries(ACT).map(([k,a]) => `<option value="${k}" ${p.act === k ? 'selected' : ''}>${esc(a.label)}</option>`).join('')}</select></label>
       <label for="f-goal" class="wide">Objetivo<select id="f-goal">${Object.entries(GOALS).map(([k,g]) => `<option value="${k}" ${p.goal === k ? 'selected' : ''}>${esc(g.label)}</option>`).join('')}</select></label>
     </div>
-    ${S.food.profile ? `<h3 style="margin-top:18px">Periodo de mantenimiento</h3>
-    <p class="hint" style="margin-top:4px">Esos días tu meta sube a mantenimiento (misma proteína) y al terminar regresa sola a tu objetivo. El balance semanal compara cada día con la meta que tenía.</p>
+    ${S.food.profile ? `<h3 style="margin-top:18px">Días de mantenimiento</h3>
+    <p class="hint" style="margin-top:4px">Para una semana o días sueltos (cena del 24, 31). Esos días tu meta sube a mantenimiento con la misma proteína, no te pide recortes, y después regresa sola a tu objetivo sin cobrártelos. Deja \"Hasta\" vacío para un solo día.</p>
     <div class="form-grid">
-      <label for="f-mfrom">Desde<input id="f-mfrom" type="date" value="${esc((p.maint && p.maint.from) || '')}"></label>
-      <label for="f-mto">Hasta<input id="f-mto" type="date" value="${esc((p.maint && p.maint.to) || '')}"></label>
+      <label for="f-mfrom">Desde<input id="f-mfrom" type="date"></label>
+      <label for="f-mto">Hasta<input id="f-mto" type="date" placeholder="mismo día"></label>
     </div>
     <div class="row-btns" style="margin-top:8px">
       <button class="btn" type="button" id="maintWeek">Esta semana</button>
-      <button class="btn" type="button" id="maintClear">Quitar</button>
-    </div>` : ''}
+      <button class="btn primary" type="button" id="maintAdd">Agregar</button>
+    </div>
+    <div id="maintList">${maintListHTML()}</div>` : ''}
     <div class="row-btns">
       ${S.food.profile ? '<button class="btn" type="button" id="setupCancel">Cancelar</button>' : ''}
       <button class="btn primary" type="button" id="setupSave">Calcular meta</button>
@@ -2219,7 +2237,7 @@ function renderFood(){
       <div class="kc-top">
         <div><div class="label">${left >= 0 ? 'Te quedan' : 'Te pasaste por'}</div>
           <div class="kc-big">${Math.abs(r0(left)).toLocaleString('es-MX')}<span> kcal</span></div></div>
-        <div class="kc-side">${r0(tot.kcal).toLocaleString('es-MX')} de ${T.kcal.toLocaleString('es-MX')}${T.maint ? `<br><span class="mtag">Mantenimiento hasta ${esc(dShortK(P.maint.to))}</span>` : ''}<br><button class="link" type="button" id="editGoal">Ajustar meta</button></div>
+        <div class="kc-side">${r0(tot.kcal).toLocaleString('es-MX')} de ${T.kcal.toLocaleString('es-MX')}${T.maint ? `<br><span class="mtag">${(m => m.from === m.to ? 'Día libre: mantenimiento' : `Mantenimiento hasta ${esc(dShortK(m.to))}`)(maintAt(foodDay))}</span>` : ''}<br><button class="link" type="button" id="editGoal">Ajustar meta</button></div>
       </div>
       ${bar(tot.kcal, T.kcal, 'big')}
       <div class="prot-box">
@@ -2536,25 +2554,37 @@ $('#view-food').addEventListener('click', async e => {
     const g = id => $('#' + id).value;
     const p = {sex: g('f-sex'), age: num(g('f-age')), height: num(g('f-height')), weight: num(g('f-weight')), act: g('f-act'), goal: g('f-goal')};
     if (!p.age || !p.height || !p.weight || p.age < 14 || p.height < 120 || p.weight < 35){ toast('Revisa edad, estatura y peso.'); return; }
-    const mf = $('#f-mfrom') ? g('f-mfrom') : '', mt = $('#f-mto') ? g('f-mto') : '';
-    if (mf && mt && mt >= mf) p.maint = {from: mf, to: mt};
-    else if (mf || mt){ toast('Revisa las fechas del mantenimiento.'); return; }
+    if (maintDraft){
+      const mf = $('#f-mfrom') ? g('f-mfrom') : '', mt = ($('#f-mto') ? g('f-mto') : '') || mf;
+      if (mf){ if (mt < mf){ toast('Revisa las fechas del mantenimiento.'); return; } if (!maintDraft.some(m => m.from === mf && m.to === mt)) maintDraft.push({from: mf, to: mt}); }
+      p.maints = maintDraft.slice();
+    } else if (S.food.profile) p.maints = maintList();
     p.targets = calcTargets(p); p.updated = Date.now();
     S.food.profile = p; if (CLOUD) S.food.dirty._profile = true; showSetup = false;
     const doc = JSON.parse(JSON.stringify(dayDoc(dk(Date.now()))));
     if (!doc.weight){ doc.weight = p.weight; S.food.days[doc.date || dk(Date.now())] = doc; putDay(dk(Date.now()), doc); }
     saveLocal(); setStatus(); flushFood(); renderFood();
     const tt = targetsFor(dk(Date.now()));
-    toast(p.maint && tt.maint ? `Mantenimiento: ${tt.kcal.toLocaleString('es-MX')} kcal hasta el ${dShortK(p.maint.to)}; luego ${p.targets.kcal.toLocaleString('es-MX')}` : `Meta: ${p.targets.kcal.toLocaleString('es-MX')} kcal y ${p.targets.p} g de proteína`);
+    maintDraft = null;
+    toast(tt.maint ? `Hoy: mantenimiento ${tt.kcal.toLocaleString('es-MX')} kcal; luego regresa a ${p.targets.kcal.toLocaleString('es-MX')}` : p.maints && p.maints.length ? `Meta: ${p.targets.kcal.toLocaleString('es-MX')} kcal · ${p.maints.length} ${p.maints.length === 1 ? 'periodo' : 'periodos'} de mantenimiento` : `Meta: ${p.targets.kcal.toLocaleString('es-MX')} kcal y ${p.targets.p} g de proteína`);
     return;
   }
   if (b.id === 'maintWeek'){
     const t = dk(Date.now()), dow = (dkParse(t).getDay() + 6) % 7;
     $('#f-mfrom').value = dkShift(t, -dow); $('#f-mto').value = dkShift(t, 6 - dow); return;
   }
-  if (b.id === 'maintClear'){ $('#f-mfrom').value = ''; $('#f-mto').value = ''; return; }
-  if (b.id === 'setupCancel'){ showSetup = false; renderFood(); return; }
-  if (b.id === 'editGoal'){ showSetup = true; renderFood(); return; }
+  if (b.id === 'maintAdd'){
+    const mf = $('#f-mfrom').value, mt = $('#f-mto').value || mf;
+    if (!mf || mt < mf){ toast('Elige la fecha de inicio (y fin si son varios días).'); return; }
+    if (!maintDraft.some(m => m.from === mf && m.to === mt)) maintDraft.push({from: mf, to: mt});
+    $('#f-mfrom').value = ''; $('#f-mto').value = ''; $('#maintList').innerHTML = maintListHTML(); return;
+  }
+  if (b.dataset.maintdel){
+    const [f, t] = b.dataset.maintdel.split('|'); maintDraft = maintDraft.filter(m => !(m.from === f && m.to === t));
+    $('#maintList').innerHTML = maintListHTML(); return;
+  }
+  if (b.id === 'setupCancel'){ maintDraft = null; showSetup = false; renderFood(); return; }
+  if (b.id === 'editGoal'){ maintDraft = maintList().map(m => Object.assign({}, m)); showSetup = true; renderFood(); return; }
   if (b.id === 'dPrev'){ foodDay = dkShift(foodDay, -1); foodDayAuto = false; foodPreview = null; renderFood(); return; }
   if (b.id === 'dNext'){ const n = dkShift(foodDay, 1); if (n <= dkShift(dk(Date.now()), 7)){ foodDay = n; foodDayAuto = n === dk(Date.now()); foodPreview = null; renderFood(); } return; }
   if (b.dataset.meal){ foodMeal = b.dataset.meal; mealPicked = Date.now(); renderFood(); return; }
