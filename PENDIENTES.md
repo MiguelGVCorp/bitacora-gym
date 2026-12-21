@@ -66,3 +66,6 @@
 ## Hecho en la versión 2.9.8 (21 dic 2026)
 - Días de mantenimiento: ahora se pueden programar varios (días sueltos como el 24 y el 31, o semanas). "Hasta" vacío = un solo día ("día libre"); se agregan y quitan como chips.
 - En un día de mantenimiento la app no sugiere recortes aunque te pases, y los días siguientes no te los cobran.
+
+## Hecho en la versión 2.9.9 (21 dic 2026)
+- Días de mantenimiento remotos: `rutinas/actual.json` puede traer `"maint": [{"from","to"}]` y la app los agrega sola al perfil (se revisa en cada consulta, aunque la rutina no cambie). Si el usuario borra uno, no vuelve a aparecer. Programados: 24 y 31 dic.

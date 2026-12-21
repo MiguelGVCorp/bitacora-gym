@@ -1425,6 +1425,7 @@ async function checkRemoteRoutine(force){
     const res = await fetch(ROUTINE_URL + '?t=' + Date.now(), {cache: 'no-store'});
     if (!res.ok) return;
     const r = await res.json();
+    if (validRoutine(r)) applyRemoteMaint(r);
     if (!validRoutine(r) || S.routineAuto === false) return;
     const cur = S.routine || {};
     if ((+r.rev || 0) <= (+cur.rev || 0)) return;
@@ -1434,6 +1435,20 @@ async function checkRemoteRoutine(force){
     if (view === 'settings') renderSettings();
     toast(r.targets ? 'Rutina actualizada: ya tienes tus metas de la semana' : 'Rutina actualizada');
   } catch(e){ console.warn('rutina', e); }
+}
+/* Días de mantenimiento que manda el coach en actual.json ("maint": [{from, to}]); si borras uno no vuelve */
+function applyRemoteMaint(r){
+  const P = S.food.profile; if (!P || !r || !Array.isArray(r.maint)) return;
+  const seen = new Set(S.maintApplied || []), L = maintList(P); let added = 0;
+  r.maint.forEach(m => {
+    const f = String(m && m.from || ''), t = String(m && (m.to || m.from) || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !/^\d{4}-\d{2}-\d{2}$/.test(t) || t < f) return;
+    const key = f + '|' + t; if (seen.has(key)) return; seen.add(key);
+    if (!L.some(x => x.from === f && x.to === t)){ L.push({from: f, to: t}); added++; }
+  });
+  S.maintApplied = [...seen];
+  if (added){ P.maints = L; P.updated = Date.now(); if (CLOUD) S.food.dirty._profile = true; flushFood(); if (view === 'food') renderFood(); }
+  saveLocal();
 }
 function backupJSON(){
   const food = {profile: S.food.profile, foods: S.food.foods || {}, hidden: S.food.hidden || [], days: S.food.days || {}};
