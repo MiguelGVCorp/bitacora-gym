@@ -577,7 +577,20 @@ if (!S.unit || typeof S.unit !== 'object') S.unit = {};
 if (S.draft && !S.draft.slots) S.draft = null;
 if (S.routine) applyRoutine(S.routine);
 if (S.draft && !ORDER.includes(S.draft.day)) S.draft = null;
-function saveLocal(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function saveLocal(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} if (typeof pushWidget === 'function') pushWidget(); }
+/* Widget "Comida de hoy" en la pantalla de inicio (Android) */
+const TW = plug('TodayWidget'); let twTimer = null, twLast = '';
+function pushWidget(){
+  if (!TW) return; clearTimeout(twTimer);
+  twTimer = setTimeout(() => { try {
+    const P = S.food && S.food.profile; if (!P || !P.targets) return;
+    const k = dk(Date.now()), doc = S.food.days[k] || {entries: []}, tot = totals(doc), T = targetsFor(k);
+    const m = T.maint && maintAt(k);
+    const d = {date: k, kcal: r0(tot.kcal), goal: T.kcal, prot: r0(tot.p), pGoal: T.p, free: !!doc.free, tag: m ? (m.from === m.to ? 'DÍA LIBRE' : 'MANTENIMIENTO') : ''};
+    const sig = JSON.stringify(d); if (sig === twLast) return; twLast = sig;
+    safe(() => TW.update(d));
+  } catch(e){ console.warn('widget', e); } }, 800);
+}
 
 let dbState = 'loading', remote = [], col = null, downloads = null, view = 'train';
 
@@ -861,7 +874,9 @@ async function initNative(){
       if (view !== 'train'){ switchView('train'); return; }
       safe(() => APP.minimizeApp());
     });
+    setTimeout(pushWidget, 1500);
     APP.addListener('appStateChange', st => {
+      pushWidget();
       if (!st || !st.isActive){ if (cmp) closeCmp(); if (showPhotos){ showPhotos = false; if (view === 'progress') renderProgress(); } return; }
       autoBackup();
       checkRemoteRoutine();

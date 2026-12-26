@@ -4,4 +4,5 @@
     <string name="title_activity_main">Bitácora Gym</string>
     <string name="package_name">mx.miguelgv.bitacoragym</string>
     <string name="custom_url_scheme">mx.miguelgv.bitacoragym</string>
+    <string name="widget_desc">Calorías y proteína que te quedan hoy</string>
 </resources>

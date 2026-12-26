@@ -73,3 +73,6 @@
 ## Hecho en la versión 2.10.0 (26 dic 2026)
 - Días libres (sin registrar): botón "Marcar día libre" en Comida. Ese día no cuenta en el balance semanal, los promedios ni el resumen (peso y pasos sí). Se quita con "Quitar día libre".
 - `rutinas/actual.json` puede traer `"free": ["AAAA-MM-DD", …]` y la app los marca sola (si el usuario lo quita, no vuelve). Marcados: 24, 25 y 31 dic.
+
+## Hecho en la versión 2.11.0 (26 dic 2026)
+- Widget "Comida de hoy" para la pantalla de inicio: kcal que te quedan (o de más), barra, y proteína con lo que falta. Marca DÍA LIBRE / MANTENIMIENTO. Se actualiza cada vez que la app guarda y se reinicia solo al cambiar de día. Tocarlo abre la app.
