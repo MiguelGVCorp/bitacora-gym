@@ -1249,7 +1249,8 @@ function weekSummary(offset){
   const timed = ses.filter(h => h.duration);
   const prs = ses.flatMap(h => h.prs || []);
   const days = Object.values(S.food.days || {}).filter(d => d.date >= w.start && d.date <= w.end);
-  const logged = days.filter(d => (d.entries || []).some(e => !e.planned));
+  const logged = days.filter(d => !d.free && (d.entries || []).some(e => !e.planned));
+  const freeN = days.filter(d => d.free).length;
   const tl = S.food.profile && S.food.profile.targets ? logged.map(d => targetsFor(d.date)) : [];
   const T = S.food.profile && S.food.profile.targets ? {kcal: tl.length ? Math.round(tl.reduce((x, t) => x + t.kcal, 0) / tl.length / 50) * 50 : targetsFor(w.end).kcal, p: S.food.profile.targets.p} : null;
   const kc = logged.map(d => totals(d).kcal), pr = logged.map(d => totals(d).p);
@@ -1259,7 +1260,7 @@ function weekSummary(offset){
   const st = inRange(w, 'steps');
   const wa = inRange(w, 'waist'), waPrev = inRange(prev, 'waist');
   return {w, ses: ses.length, target: ORDER.length, dur: timed.length ? avg(timed.map(h => h.duration)) / 60 : null, prs,
-    logged: logged.length, kcal: avg(kc), kcalT: T && T.kcal, protOk: T ? logged.filter((d, i) => pr[i] >= tl[i].p).length : null, protT: T && T.p,
+    logged: logged.length, free: freeN, kcal: avg(kc), kcalT: T && T.kcal, protOk: T ? logged.filter((d, i) => pr[i] >= tl[i].p).length : null, protT: T && T.p,
     wt, wtDiff: wt != null && wtPrev != null ? wt - wtPrev : null, steps: avg(st), stepsN: st.length, stepsOk: st.filter(v => v >= STEP_GOAL).length,
     waist: wa.length ? wa[wa.length - 1] : null, waistDiff: wa.length && waPrev.length ? wa[wa.length - 1] - waPrev[waPrev.length - 1] : null};
 }
@@ -1269,7 +1270,7 @@ function weekRangeLabel(w){ return `${dShort(dkParse(w.start))} – ${dShort(dkP
 function summaryText(m){
   const L = [`Resumen Bitácora Gym · semana ${weekRangeLabel(m.w)}`];
   L.push(`Entrenamientos: ${m.ses} de ${m.target}${m.dur ? ` (prom. ${Math.round(m.dur)} min)` : ''}.${m.prs.length ? ' Récords: ' + m.prs.map(p => `${exInfo(p.ex).name} ${fmtSet(p, exInfo(p.ex).u)}`).join(', ') + '.' : ''}`);
-  if (m.logged) L.push(`Comida: ${m.logged} días registrados, prom. ${r0(m.kcal).toLocaleString('es-MX')} kcal${m.kcalT ? ` (meta ${m.kcalT.toLocaleString('es-MX')})` : ''}; proteína cumplida ${m.protOk} de ${m.logged} días${m.protT ? ` (meta ${m.protT} g)` : ''}.`);
+  if (m.logged) L.push(`Comida: ${m.logged} días registrados${m.free ? ` (+${m.free} libre${m.free > 1 ? 's' : ''} sin contar)` : ''}, prom. ${r0(m.kcal).toLocaleString('es-MX')} kcal${m.kcalT ? ` (meta ${m.kcalT.toLocaleString('es-MX')})` : ''}; proteína cumplida ${m.protOk} de ${m.logged} días${m.protT ? ` (meta ${m.protT} g)` : ''}.`);
   if (m.wt != null) L.push(`Peso: ${m.wt.toFixed(2)} kg prom.${m.wtDiff != null ? ` (${sgn(m.wtDiff, 2)} kg vs semana anterior)` : ''}.`);
   if (m.stepsN) L.push(`Pasos: ${r0(m.steps).toLocaleString('es-MX')} prom., ${m.stepsOk} de ${m.stepsN} días con ${STEP_GOAL.toLocaleString('es-MX')}+.`);
   return L.join('\n');
@@ -1438,15 +1439,21 @@ async function checkRemoteRoutine(force){
 }
 /* Días de mantenimiento que manda el coach en actual.json ("maint": [{from, to}]); si borras uno no vuelve */
 function applyRemoteMaint(r){
-  const P = S.food.profile; if (!P || !r || !Array.isArray(r.maint)) return;
+  const P = S.food.profile; if (!P || !r || !(Array.isArray(r.maint) || Array.isArray(r.free))) return;
   const seen = new Set(S.maintApplied || []), L = maintList(P); let added = 0;
-  r.maint.forEach(m => {
+  (r.maint || []).forEach(m => {
     const f = String(m && m.from || ''), t = String(m && (m.to || m.from) || '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !/^\d{4}-\d{2}-\d{2}$/.test(t) || t < f) return;
     const key = f + '|' + t; if (seen.has(key)) return; seen.add(key);
     if (!L.some(x => x.from === f && x.to === t)){ L.push({from: f, to: t}); added++; }
   });
   S.maintApplied = [...seen];
+  (Array.isArray(r.free) ? r.free : []).forEach(k => {
+    k = String(k); const key = 'free|' + k;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || seen.has(key)) return;
+    seen.add(key); S.maintApplied = [...seen];
+    const doc = JSON.parse(JSON.stringify(dayDoc(k))); if (!doc.free){ doc.free = true; putDay(k, doc); added++; }
+  });
   if (added){ P.maints = L; P.updated = Date.now(); if (CLOUD) S.food.dirty._profile = true; flushFood(); if (view === 'food') renderFood(); }
   saveLocal();
 }
@@ -1983,6 +1990,7 @@ function weekBalance(today){
   let bal = 0, n = 0;
   for (let i = 1; i <= 7; i++){
     const k = dkShift(today, -i), d = S.food.days[k];
+    if (d && d.free) continue;
     if (inMaint(k) !== inMaint(today)) continue;
     if (d && (d.entries || []).length){ bal += totals(d).kcal - targetsFor(k).kcal; n++; }
   }
@@ -2003,6 +2011,7 @@ function compPlan(excess){
 function balanceHTML(day, tot){
   const P = S.food.profile; if (!P || !P.targets) return '';
   const today = dk(Date.now()); if (day !== today) return '';
+  if (S.food.days[today] && S.food.days[today].free) return '';
   const T = targetsFor(today), wb = weekBalance(today), fmt = n => r0(n).toLocaleString('es-MX');
   const macros = pl => `proteína ${pl.p} g · carbos ${pl.c} g · grasa ${pl.f} g`;
   const todayOver = tot.kcal - T.kcal;
@@ -2252,8 +2261,9 @@ function renderFood(){
       <div class="kc-top">
         <div><div class="label">${left >= 0 ? 'Te quedan' : 'Te pasaste por'}</div>
           <div class="kc-big">${Math.abs(r0(left)).toLocaleString('es-MX')}<span> kcal</span></div></div>
-        <div class="kc-side">${r0(tot.kcal).toLocaleString('es-MX')} de ${T.kcal.toLocaleString('es-MX')}${T.maint ? `<br><span class="mtag">${(m => m.from === m.to ? 'Día libre: mantenimiento' : `Mantenimiento hasta ${esc(dShortK(m.to))}`)(maintAt(foodDay))}</span>` : ''}<br><button class="link" type="button" id="editGoal">Ajustar meta</button></div>
+        <div class="kc-side">${r0(tot.kcal).toLocaleString('es-MX')} de ${T.kcal.toLocaleString('es-MX')}${T.maint ? `<br><span class="mtag">${(m => m.from === m.to ? 'Día libre: mantenimiento' : `Mantenimiento hasta ${esc(dShortK(m.to))}`)(maintAt(foodDay))}</span>` : ''}<br><button class="link" type="button" id="editGoal">Ajustar meta</button>${doc.free ? '' : '<br><button class="link muted" type="button" id="dayFree">Marcar día libre</button>'}</div>
       </div>
+      ${doc.free ? `<div class="bal ok"><b>Día libre (sin registrar)</b><p>No cuenta en el balance semanal, los promedios ni el resumen. Tu peso y pasos sí se guardan.</p><button class="link" type="button" id="dayUnfree">Quitar día libre</button></div>` : ''}
       ${bar(tot.kcal, T.kcal, 'big')}
       <div class="prot-box">
         <div class="prot-top">
@@ -2599,6 +2609,11 @@ $('#view-food').addEventListener('click', async e => {
     $('#maintList').innerHTML = maintListHTML(); return;
   }
   if (b.id === 'setupCancel'){ maintDraft = null; showSetup = false; renderFood(); return; }
+  if (b.id === 'dayFree' || b.id === 'dayUnfree'){
+    const doc = JSON.parse(JSON.stringify(dayDoc(foodDay)));
+    if (b.id === 'dayFree') doc.free = true; else delete doc.free;
+    putDay(foodDay, doc); toast(doc.free ? 'Día libre: no cuenta en tus números' : 'Listo, el día vuelve a contar'); renderFood(); return;
+  }
   if (b.id === 'editGoal'){ maintDraft = maintList().map(m => Object.assign({}, m)); showSetup = true; renderFood(); return; }
   if (b.id === 'dPrev'){ foodDay = dkShift(foodDay, -1); foodDayAuto = false; foodPreview = null; renderFood(); return; }
   if (b.id === 'dNext'){ const n = dkShift(foodDay, 1); if (n <= dkShift(dk(Date.now()), 7)){ foodDay = n; foodDayAuto = n === dk(Date.now()); foodPreview = null; renderFood(); } return; }
